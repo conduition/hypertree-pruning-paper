@@ -1,0 +1,7 @@
+\section{Prior Work}
+
+Several optimizations have been proposed to improve the performance of SPHINCS \cite{sphincs_alpha} \cite{sphincs+c}, though these are mainly aimed at reducing signature size and their performance benefits are a meager bonus, often limited to speedups of less than 1.2x.
+
+Many works have been published on utilizing parallelism \cite{grasp} \cite{slhvk} and specialized hardware \cite{hake} \cite{trident} \cite{sphincslet} to accelerate OTS key-generation in SPHINCS. However, all such prior work predicates itself on the availability of hardware such as multi-core CPUs, GPUs, or FPGAs which are capable of utilizing these techniques. But in some cases, SPHINCS may be used in low-power environments where such hardware is absent, such as smart cards or hardware signers, and so such optimizations are impossible without physically redesigning the devices.
+
+The SPHINCS hypertree paradigm permits various trade-offs between space, time, and security by carefully adjusting the parameters of the SPHINCS hypertree, and of the OTS/FTS schemes. By tweaking parameters one can optimize for just about any use-case. Once the parameters are fixed though, further optimizations must be done at the implementation level (e.g. parallelism).

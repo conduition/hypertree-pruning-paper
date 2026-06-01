@@ -1,0 +1,17 @@
+\section{Introduction}
+
+SPHINCS \cite{sphincs} is a framework for instantiating stateless hash-based digital signature schemes, lauded for its minimal cryptographic assumptions. After more than a decade of improvements by the authors \cite{sphincs+} and among many proposed alternatives \cite{gravity_sphincs} \cite{sphincs_alpha} \cite{sphincs+c} \cite{abri_and_katz}, the original design paradigm of the \emph{hypertree} remains dominant: A Merkle tree whose leaves certify other such Merkle trees with one-time signature (OTS) keys, with each Merkle tree organized into a \emph{layer} among its sibling trees. After some number of these layers, we reach the bottom layer whose leaves certify few-time signature (FTS) keys, which are then used to sign a meaningful message, such as a document or certificate.
+
+This design is so robust and flexible that a modified version of SPHINCS+ \cite{sphincs+} has been standardized by NIST as SLH-DSA in FIPS-205 \cite{fips205}. Real-world migrations towards SLH-DSA are already underway.
+
+However robust, SPHINCS is hobbled by its relatively poor signing and key-generation performance. In the SPHINCS framework, the signer must generate Merkle trees whose leaves are OTS keys - typically Winternitz OTS (WOTS) \cite{merkle} keypairs. Such a tree is called an \emph{XMSS tree} (also described in \cite{merkle}). Depending on the Winternitz parameters and tree heights involved, XMSS trees can be very computationally expensive to generate, because they require generating multiple WOTS keys, each such key requiring the full computation of multiple hash chains.
+
+In this work we introduce a novel optimization for SPHINCS-like hypertree-based signature schemes called \emph{hypertree pruning}, which is fully compatible with any set of algorithms and parameters, including those standardized in SLH-DSA \cite{fips205}. Hypertree pruning enables a signer to electively reduce a key's signature budget in exchange for better signing and/or key-generation performance, without changing the format of their signature. This trade-off can be tuned for specific use-cases by a couple of straightforward parameters.
+
+In section 2 (LINK TODO) we discuss prior work optimizing performance of SPHINCS-like schemes.
+
+In section 3 we describe the essential premise of XMSS tree pruning. We then extend the pruning concept to hypertrees and handle the complexities this introduces.
+
+In section 4 we prove SPHINCS with hypertree pruning is as secure as the original scheme under the assumption of a reduced signature budget. We also analyze privacy and offer mitigations to fingerprinting.
+
+In section 5 we find formulas to quantify performance improvements of hypertree pruning, and derive optimal pruning strategies tuned for signing and key-generation respectively. We then apply these strategies to well-known instances of SPHINCS like SLH-DSA, and find concrete performance gains ranging from mild to extreme speedups, especially for key-generation.
