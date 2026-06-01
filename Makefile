@@ -1,6 +1,6 @@
 hypertree-pruning.pdf: hypertree-pruning.tex refs.bib Makefile
 	pdflatex hypertree-pruning
-	biber hypertree-pruning
+	bibtex hypertree-pruning
 	pdflatex hypertree-pruning
 	pdflatex hypertree-pruning
 
