@@ -1,4 +1,5 @@
 \section{Pruning}
+\label{sec:3}
 
 Before specializing to hypertrees, we will first familiarize ourselves with the fundamental concept of XMSS pruning.
 
@@ -15,13 +16,13 @@ This simple but effective design was first proposed in \cite{merkle}, and is sti
 
 To motivate the idea of pruning, consider the following toy example of an XMSS signer and verifier.
 
-An email server processes messages from clients. Every user registers an XMSS public key during signup, so the server can authenticate the client's outgoing emails and access attempts later. The server expects an XMSS signature using XMSS trees of height $h = 16$.
+An email server processes messages from clients. Every user registers an XMSS public key during signup, so the server can authenticate the client's outgoing emails and access attempts later. The server expects XMSS signatures using XMSS trees of height $h = 16$.
 
-Now consider a client who wants to sign up and send only a single email before permanently disconnecting or closing their account. Clearly, if the client were to follow protocol and generate a full height-16 XMSS tree with $2^{16} = 65536$ OTS leaves, this would be an enormous waste of the client's computational resources, given how expensive key generation for common OTS scheme families like Winternitz \cite{merkle} are. Most of the OTS leaves would never be used.
+Consider a client who wants to sign up and send only a single email before permanently disconnecting or closing their account. Clearly, if the client were to follow protocol and generate a full height-16 XMSS tree with $2^{16} = 65536$ OTS leaves, this would be an enormous waste of the client's computational resources, given how expensive key generation for common OTS scheme families like Winternitz \cite{merkle} are. Most of the OTS leaves would never be used.
 
 % The best situation would be if the server supported XMSS trees of variable height, so the client could generate a height $h = 0$ XMSS tree, with a single OTS leaf, and provide that to the server to sign their singular email.
 
-In the event the server cannot handle flexible XMSS tree heights, the signer can opt instead to \emph{prune} their XMSS tree by replacing all but one of the OTS leaf keys with cryptographically inert hashes called \emph{surrogates}.
+In the event the server cannot handle flexible XMSS tree heights, the signer can opt instead to \emph{prune} their XMSS tree by replacing all but one of the OTS leaf keys with cryptographically-inert hashes called \emph{surrogates}.
 
 \begin{figure}[h]
 \tikzimg{img/xmss-pruned}
@@ -41,4 +42,4 @@ Depending on exactly which OTS leaves are pruned, a single surrogate at a higher
 
 \paragraph{Pruning Degree.} We refer to the number of pruned OTS leaves as the \emph{pruning degree} of a pruned XMSS tree. As OTS key-generation dominates XMSS runtime, the amount of work saved in generating a pruned XMSS tree of height is directly proportional to its pruning degree.
 
-\paragraph{Maximal Pruning.} An XMSS tree of height $h$ is said to be \emph{maximally pruned} if its pruning degree is $2^h - 1$, i.e. if all OTS leaves save one have been pruned. Figure \ref{fig:xmss-pruning} shows an example of a maximally pruned XMSS tree of height $h = 2$ where three leaves have been pruned.
+\paragraph{Maximal Pruning.} An XMSS tree of height $h$ is said to be \emph{maximally pruned} if its pruning degree is $2^h - 1$, i.e. if all OTS leaves save one have been pruned. \hyperref[fig:xmss-pruning]{Figure \ref{fig:xmss-pruning}} illustrates a maximally pruned XMSS tree of height $h = 2$ where three OTS leaves have been pruned.
