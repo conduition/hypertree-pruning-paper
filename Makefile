@@ -1,4 +1,4 @@
-hypertree-pruning.pdf: *.tex refs.bib Makefile
+hypertree-pruning.pdf: *.tex img/*.tex refs.bib Makefile
 	pdflatex hypertree-pruning
 	bibtex hypertree-pruning
 	pdflatex hypertree-pruning

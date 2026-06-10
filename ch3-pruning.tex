@@ -1,0 +1,44 @@
+\section{Pruning}
+
+Before specializing to hypertrees, we will first familiarize ourselves with the fundamental concept of XMSS pruning.
+
+An XMSS tree of height $h$ is constructed from $2^h$ OTS leaf keys. At the bottom layer 0 of the tree, the OTS leaf public keys are typically hashed before being used to construct a binary merkle tree of height $h$. The root of this Merkle tree is the XMSS public key. Since each OTS leaf may be used only once, the XMSS key in question can produce up to $2^h$ signatures.
+
+\begin{figure}[h]
+\tikzimg{img/xmss}
+\caption{An XMSS tree of height $h = 2$.}
+\end{figure}
+
+This simple but effective design was first proposed in \cite{merkle}, and is still in use today in modern hash-based signature schemes.
+
+\subsection{Example}
+
+To motivate the idea of pruning, consider the following toy example of an XMSS signer and verifier.
+
+An email server processes messages from clients. Every user registers an XMSS public key during signup, so the server can authenticate the client's outgoing emails and access attempts later. The server expects an XMSS signature using XMSS trees of height $h = 16$.
+
+Now consider a client who wants to sign up and send only a single email before permanently disconnecting or closing their account. Clearly, if the client were to follow protocol and generate a full height-16 XMSS tree with $2^{16} = 65536$ OTS leaves, this would be an enormous waste of the client's computational resources, given how expensive key generation for common OTS scheme families like Winternitz \cite{merkle} are. Most of the OTS leaves would never be used.
+
+% The best situation would be if the server supported XMSS trees of variable height, so the client could generate a height $h = 0$ XMSS tree, with a single OTS leaf, and provide that to the server to sign their singular email.
+
+In the event the server cannot handle flexible XMSS tree heights, the signer can opt instead to \emph{prune} their XMSS tree by replacing all but one of the OTS leaf keys with cryptographically inert hashes called \emph{surrogates}.
+
+\begin{figure}[h]
+\tikzimg{img/xmss-pruned}
+\caption{A pruned XMSS tree of height $h = 2$, with pruning degree 3.}
+\label{fig:xmss-pruning}
+\end{figure}
+
+Any trusted\footnote{By ``trusted" we mean: the surrogate hash must be produced by the signer or by a third party whom the signer trusts with control of their keypair. If a surrogate is provided by an untrusted adversary, then the adversary may have a chance to surreptitiously hide one or more OTS keys under the surrogate, which would end up in the signer's XMSS tree and would give the adversary control of the keypair. This may happen even if the adversary shows the surrogate was computed as a hash of honest input: The adversary may have merely found a hash collision.} inert byte string may be used as a surrogate, such as a string of zero bytes, or a hash of a public constant. If the signer wishes to avoid fingerprinting, i.e. to prevent the server from recognizing that she is using pruning, then the signer may sample distinct surrogates from a pseudorandom function (PRF) on a secret seed, such that each surrogate is unique and unpredictable.
+
+This clearly prevents the signer from using the pruned OTS keys, but it also saves the signer the computational work of generating unnecessary OTS keys.
+
+Depending on exactly which OTS leaves are pruned, a single surrogate at a higher height may suffice to displace multiple OTS leaves, as shown in Figure 1. This saves further work because the signer need not waste effort hashing inert merkle nodes.
+
+\subsection{Definitions}
+
+\paragraph{Surrogates.} A \emph{surrogate} is a byte string generated \emph{without} using the OTS scheme's key-generation algorithm.
+
+\paragraph{Pruning Degree.} We refer to the number of pruned OTS leaves as the \emph{pruning degree} of a pruned XMSS tree. As OTS key-generation dominates XMSS runtime, the amount of work saved in generating a pruned XMSS tree of height is directly proportional to its pruning degree.
+
+\paragraph{Maximal Pruning.} An XMSS tree of height $h$ is said to be \emph{maximally pruned} if its pruning degree is $2^h - 1$, i.e. if all OTS leaves save one have been pruned. Figure \ref{fig:xmss-pruning} shows an example of a maximally pruned XMSS tree of height $h = 2$ where three leaves have been pruned.
