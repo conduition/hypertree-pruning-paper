@@ -1,12 +1,13 @@
 \documentclass[11pt]{article}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{hyperref}
+\usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{}
 \usepackage[margin=1.5in]{geometry}
 \hypersetup{colorlinks=true}
 
-\newcommand{\tikzimg}[1]{\begin{center} \input{#1} \end{center}}
+\newcommand{\tikzimg}[1]{\makebox[\textwidth][c]{\input{#1}}}
 
 \title{SPHINCS with Hypertree Pruning: \protect\\ Trading Signature Budget for Speed}
 \author{Conduition | \href{mailto:conduition@proton.me}{conduition@proton.me}\\ \href{https://brink.dev}{\emph{Brink Technology}}}
