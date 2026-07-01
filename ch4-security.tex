@@ -1,0 +1,45 @@
+\section{Security}
+\label{sec:4}
+
+In this section, we argue the security of a pruned hypertree scheme reduces to the security of the base hypertree scheme, by shouldering a loss in signing budget.
+
+For SPHINCS$^+$ specifically, we must analyze security in the context of a stateless signature scheme, whereas with XMSS$^\text{MT}$ we may argue security while assuming a stateful signer.
+
+\subsection{Collision-Finding}
+
+The security of hypertree-based signature schemes like XMSS$^{\text{MT}}$ and SPHINCS$^+$ typically derives from security assumptions of \emph{multi-target-collision resistance} on an underlying hash function. This notion captures the inability of an adversary to find collisions in a hash function given a potentially large set of target hashes \cite{xmsst} \cite{sphincs+}. Hypertree pruning introduces a new factor to analyze against this security notion - namely the inert surrogate hashes which we use in place of valid OTS key hashes.
+
+To argue security for hypertree pruning, it is necessary to inspect how surrogates impact multi-target-collision resistance assumptions. While surrogates are presumed inert, they may act as targets for adversaries in collision-finding attacks, just as any other node in the hypertree. The scheme must remain secure even with possibly many surrogates inserted into arbitrary locations in the hypertree.
+
+Thankfully, an adversary attempting to forge a signature is trying to find a collision in the hash functions used by the \emph{verifier}. While surrogates are collision targets, they are no easier of a target than an authentic OTS key hash.
+
+To demonstrate this fact, we consider the simplest possible technique to generate surrogates - choosing a static surrogate - and show this technique does not offer a collision-finding adversary any advantage over authentic OTS keys chosen at random. We make use of the notion of \emph{tweakable hash functions} from \cite{sphincs+}.
+
+\paragraph{Tweakable Hash Functions.} Let $n, \alpha \in \mathbb N$ be positive integers. Let $\mathcal P$ be the public parameter space, and let $\mathcal T$ be the tweak space. We define a tweakable hash function as
+
+$$ \mathbf{Th}: \mathcal P \times \mathcal T \times \{0, 1\}^\alpha \rightarrow \{0, 1\}^n $$
+$$ l \leftarrow \mathbf{Th}(P, T, M) $$
+
+which maps an $\alpha$-bit message to an $n$-bit hash $l$, keyed by public parameters $P$ and tweak $T$.
+
+In practical constructions, this hash function is built by setting the public parameter space $\mathcal P = \{0, 1\}^n$ to admit a high-entropy public seed that is unique per keypair, and $\mathcal T$ to admit a low-entropy \emph{address}, which is predictable but unique for every invocation of $\mathbf{Th}$ in the signature scheme.
+
+We hereafter assume $\mathbf{Th}$ to have the \emph{post-quantum, single-function, multi-target-collision resistance for distinct tweaks} (\emph{PQ-SM-TCR}) property as defined in page 3 of \cite{sphincs+}.
+
+\bigskip
+
+Observe that for any value $l$ used as an OTS leaf hash in XMSS, a collision-finding adversary must find a \emph{valid} OTS key $x$ which hashes to $l = \mathbf{Th}(P, T, x)$. This is true for any value of $l$ regardless of how it was generated. The adversary must find such a collision while fixing at most one target hash per tweak.
+
+This means that even if every hash target $l$ were chosen in a transparent (predictable) manner, the adversary gains no advantage in collision-finding compared to if every target $l$ were sampled randomly by an honest signer.
+
+As an example, consider an elementary surrogate-generation technique: Choose a static byte string $s$, such as a string of zero bytes, and use $s$ as a surrogate to replace pruned OTS leaves throughout a hypertree.
+
+An adversary attempting to forge signatures by finding collisions in a hypertree pruned with a static surrogate $s$ succeeds if they find a valid OTS key $x$ \emph{and tweak} $T$ such that
+
+$$ \mathbf{Th}(P, T, x) = s $$
+
+The notable difference from standard hypertree security notions is that because the same collision target $s$ is used in multiple locations throughout the hypertree, the adversary may also vary the tweak $T$ in their collision search efforts. This gives the adversary no advantage in finding collisions for the target $s$, any more so than varying the OTS key $x$. Ultimately the adversary is searching for at most one target hash per tweak - It just so happens that a subset of those targets are identically $s$.
+
+\subsection{Signing Budget}
+
+Hypertree-based signature schemes are parameterized such that...
