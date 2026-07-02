@@ -11,12 +11,12 @@ However robust, SPHINCS is hobbled by its relatively poor signing and key-genera
 
 In this work we introduce a novel optimization for SPHINCS-like hypertree-based signature schemes called \emph{hypertree pruning}, which is fully compatible with any set of algorithms and parameters, including those standardized in SLH-DSA \cite{fips205}. Hypertree pruning enables a signer to electively reduce a SPHINCS key's signature budget in exchange for better signing and/or key-generation performance, without changing the format of their signature. This trade-off can be tuned for specific use-cases by a couple of straightforward parameters.
 
-In \hyperref[sec:2]{section 2} we discuss prior work optimizing performance of SPHINCS-like schemes and motivate our contribution.
+In \secref{sec:2} we discuss prior work optimizing performance of SPHINCS-like schemes and motivate our contribution.
 
-In \hyperref[sec:3]{section 3} we describe the essential premise of XMSS tree pruning. We then extend the pruning concept to hypertrees and handle the complexities this introduces.
+In \secref{sec:3} we describe the essential premise of XMSS tree pruning. We then extend the pruning concept to hypertrees and handle the complexities this introduces.
 
-In \hyperref[sec:4]{section 4} we prove pruned hypertrees are as secure as the original scheme under the assumption of a reduced signature budget.
+In \secref{sec:4} we prove pruned hypertrees are as secure as the original scheme under the assumption of a reduced signature budget.
 
-In \hyperref[sec:5]{section 5} we find formulas to quantify performance improvements of hypertree pruning, and derive optimal pruning strategies tuned for signing and key-generation respectively.
+In \secref{sec:5} we find formulas to quantify performance improvements of hypertree pruning, and derive optimal pruning strategies tuned for signing and key-generation respectively.
 
-In \hyperref[sec:6]{section 6} we apply these strategies to well-known instances of SPHINCS like SLH-DSA, and find concrete performance gains ranging from mild to extreme speedups, especially for key-generation.
+In \secref{sec:6} we apply these strategies to well-known instances of SPHINCS like SLH-DSA, and find concrete performance gains ranging from mild to extreme speedups, especially for key-generation.

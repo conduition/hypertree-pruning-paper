@@ -80,7 +80,7 @@ The notable difference from an unpruned hypertree is that if the same collision 
 
 \subsection{Signature Budget}
 
-Hypertree-based signature schemes are parameterized to target a prescribed limit on the number of signing queries which the signer can safely answer. As defined in \hyperref[s1:definitions]{section \ref{s1:definitions}}, we refer to this as the \emph{signature budget} of a keypair.
+Hypertree-based signature schemes are parameterized to target a prescribed limit on the number of signing queries which the signer can safely answer. As defined in \secref{s1:definitions}, we refer to this as the \emph{signature budget} of a keypair.
 
 By removing some of the leaves of the bottom layer, we have reduced the number of leaves capable of signing messages, and this \emph{must} affect the signature budget, or else if all other parameters of the scheme remained equal the resulting pruned key would be weakened before its signature budget is exceeded.
 
