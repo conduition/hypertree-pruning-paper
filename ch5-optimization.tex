@@ -11,11 +11,11 @@ $$ g(p) = \frac{2^h}{2^h - p} $$
 
 The grinding cost of a pruning strategy is deducted out of the performance gains derived from pruning, tempering the positive effects of pruning, and in some cases even resulting in a net performance loss. Thus it is desirable for signers to minimize $g(p)$ by minimizing $p$ as much as possible.
 
-This metric $p$ also affects the security of both XMSS$^\text{MT}$ and SPHINCS$^+$, as we described in \secref{s3:layer-pruning}, requiring a reduction in signature budget which scales linearly with $p$ in both cases.
+This metric $p$ also affects the security of both \xmssmt and \sphincsplus as we described in \secref{s3:layer-pruning}, requiring a reduction in signature budget which scales linearly with $p$ in both cases.
 
 \begin{itemize}
-  \item For XMSS$^\text{MT}$, $p$ indicates the number of message-signing OTS keys which have been pruned, and to avoid overuse the signature budget must be reduced by exactly $p$ signatures.
-  \item For SPHINCS$^+$, $p$ indicates the number of message-signing FTS keys which have been pruned, and to maintain the same expected FTS security level, the signature budget must be reduced by a factor $\frac{2^h - p}{2^h}$.
+  \item For \xmssmt, $p$ indicates the number of message-signing OTS keys which have been pruned, and to avoid overuse the signature budget must be reduced by exactly $p$ signatures.
+  \item For \sphincsplus, $p$ indicates the number of message-signing FTS keys which have been pruned, and to maintain the same expected FTS security level, the signature budget must be reduced by a factor $\frac{2^h - p}{2^h}$.
 \end{itemize}
 
 In \secref{s3:layer-pruning}, we showed that pruning an OTS leaf from different XMSS trees seems to have variable effects on this critical number $p$. We briefly described a simple framework to make pruning easier to reason about, by pruning entire \emph{layers} rather than pruning individual XMSS trees.

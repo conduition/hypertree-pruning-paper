@@ -56,7 +56,7 @@ A merkle node whose children are all pruned may be substituted by a single surro
 
 We examine how XMSS pruning can be applied to hypertrees.
 
-A \emph{hypertree} is a construction used in hash-based signature schemes like SPHINCS \cite{sphincs} \cite{sphincs+} and XMSS$^{\text{MT}}$ \cite{xmssmt}. The root of a hypertree is the root of a top-level XMSS tree. The top-level tree certifies a layer of deterministically-generated child XMSS trees, one for each of its OTS leaf keys. Each child XMSS tree certifies child trees of its own, and so on. In XMSS$^{\text{MT}}$, this certification proceeds like so until a bottom layer is used to sign a message chosen by the caller. In SPHINCS, the bottom layer is used to certify a few-time signature (FTS) keypair, using a scheme like FORS \cite{sphincs+}, which then signs a message.
+A \emph{hypertree} is a construction used in hash-based signature schemes like SPHINCS \cite{sphincs} \cite{sphincs+} and \xmssmt \cite{xmssmt}. The root of a hypertree is the root of a top-level XMSS tree. The top-level tree certifies a layer of deterministically-generated child XMSS trees, one for each of its OTS leaf keys. Each child XMSS tree certifies child trees of its own, and so on. In \xmssmt, this certification proceeds like so until a bottom layer is used to sign a message chosen by the caller. In SPHINCS, the bottom layer is used to certify a few-time signature (FTS) keypair, using a scheme like FORS \cite{sphincs+}, which then signs a message.
 
 With this technique, signers may utilize hypertrees of almost unbounded height with abundant leaves, giving them much higher signature budgets than classical XMSS. This is because the signer can defer generation of unused child XMSS trees, and certify them just-in-time when they are needed for a signature.
 
@@ -64,22 +64,22 @@ With this technique, signers may utilize hypertrees of almost unbounded height w
 
 \begin{figure}[h!]
 \tikzimg{img/sphincs}
-\caption{An example SPHINCS$^+$ hypertree of height $h = 6$, with $d = 3$ layers. XMSS trees in each layer have height $h' = 2$.}
+\caption{An example \sphincsplus hypertree of height $h = 6$, with $d = 3$ layers. XMSS trees in each layer have height $h' = 2$.}
 \label{fig:sphincs}
 \end{figure}
 
 The parameters $h$, $h'$ and $d$ are typically fixed by a signature scheme, because they determine security against forgery, and thus the signature budget of a keypair. Signers who must satisfy the verifier of a signature scheme but who may not need the entire signature budget prescribed by that signature scheme can elect to use XMSS pruning within the layers of the hypertree, by selectively pruning OTS keypairs from the XMSS layers of the hypertree.
 
-Pruning an OTS leaf from the bottom layer of the hypertree will render the leaf unusable for signing (XMSS$^{\text{MT}}$) or certification (SPHINCS). Pruning an OTS leaf from any non-bottom layer of the hypertree will similarly prune every child XMSS tree below the pruned OTS key, and will thus prune all of their descendant bottom-layer leaves too.
+Pruning an OTS leaf from the bottom layer of the hypertree will render the leaf unusable for signing (\xmssmt) or certification (SPHINCS). Pruning an OTS leaf from any non-bottom layer of the hypertree will similarly prune every child XMSS tree below the pruned OTS key, and will thus prune all of their descendant bottom-layer leaves too.
 
-To the fixed-behavior verifier, a correct hypertree signature will be equally valid even if it contains surrogates, provided the signer avoids using any pruned nodes for certification. This is easy for XMSS$^{\text{MT}}$ as the signer is in full control of which bottom-layer leaf is used to sign, and so she can easily avoid using pruned leaves. However this requirement demands additional measures for SPHINCS hypertrees.
+To the fixed-behavior verifier, a correct hypertree signature will be equally valid even if it contains surrogates, provided the signer avoids using any pruned nodes for certification. This is easy for \xmssmt as the signer is in full control of which bottom-layer leaf is used to sign, and so she can easily avoid using pruned leaves. However this requirement demands additional measures for SPHINCS hypertrees.
 
 \subsubsection{Grinding}
 \label{s3:grinding}
 
 In the case of SPHINCS, special care must be taken to avoid pruned nodes when signing. The SPHINCS verifier algorithm samples a FTS keypair address pseudorandomly via a hash function before conducting signature verification. If this hash happens to select a FTS leaf whose OTS parent has been pruned, then it is impossible for the signer to produce a valid signature using this FTS key. The signer \textbf{must} use only FTS leaves whose parent nodes in the hypertree were not pruned.
 
-Unlike XMSS$^{\text{MT}}$, the SPHINCS signer cannot instruct the verifier to use a specific FTS keypair since the FTS address is sampled pseudorandomly to achieve stateless security, but the signer \emph{can} control the inputs to the FTS address-sampling function:
+Unlike \xmssmt, the SPHINCS signer cannot instruct the verifier to use a specific FTS keypair since the FTS address is sampled pseudorandomly to achieve stateless security, but the signer \emph{can} control the inputs to the FTS address-sampling function:
 
 $$ (\mathrm{MD} \ \|\ \mathrm{idx}) = \mathbf{H}_\text{msg}(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M) $$
 
@@ -156,7 +156,7 @@ $$ 2^h - p \cdot 2^{h - h'} $$
 
 usable bottom-layer leaves.
 
-Recall that in hypertree-based signature schemes like SPHINCS and XMSS$^{\text{MT}}$, computing the root hash of the root XMSS tree dominates the runtime of key-generation algorithms. Thus, saving OTS key-generations by pruning the root tree results in a speedup of key-generation for these schemes. The magnitude of this speedup is determined by the fraction of OTS leaves pruned from the root tree.
+Recall that in hypertree-based signature schemes like SPHINCS and \xmssmt, computing the root hash of the root XMSS tree dominates the runtime of key-generation algorithms. Thus, saving OTS key-generations by pruning the root tree results in a speedup of key-generation for these schemes. The magnitude of this speedup is determined by the fraction of OTS leaves pruned from the root tree.
 
 \paragraph{Example.} Consider if we applied pruning degree $p = 2^{h' - 1}$ to the root tree, i.e. pruning exactly half of the OTS leaves. Then key-generation performance would improve by approximately a factor of two, because only half as many OTS keys need to be generated. The number of bottom-layer leaves of the hypertree would be reduced by a factor of two, because exactly half of the hypertree has been pruned and is no longer usable. This is the same effect as decrementing the overall hypertree height $h \leftarrow h - 1$.
 

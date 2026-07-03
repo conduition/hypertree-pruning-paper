@@ -3,12 +3,12 @@
 
 In this section, we argue the security of a pruned hypertree scheme reduces to the security of the base hypertree scheme, by shouldering a loss in signature budget.
 
-For SPHINCS schemes specifically, we must analyze security in the context of a stateless signature scheme, whereas with XMSS$^\text{MT}$ we may argue security while assuming a stateful signer.
+For SPHINCS schemes specifically, we must analyze security in the context of a stateless signature scheme, whereas with \xmssmt we may argue security while assuming a stateful signer.
 
 \subsection{Collision-Finding}
 \label{s4:collision-finding}
 
-The security of hypertree-based signature schemes like XMSS$^{\text{MT}}$ and SPHINCS$^+$ derives from security assumptions of \emph{multi-target-collision resistance} on an underlying hash function. This notion captures the inability of an adversary to find collisions in a hash function given a potentially large set of target hashes \cite{xmsst} \cite{sphincs+}. Hypertree pruning introduces a new factor to analyze against this security notion - namely the inert surrogate hashes which we use in place of valid OTS key hashes.
+The security of hypertree-based signature schemes like \xmssmt and \sphincsplus derives from security assumptions of \emph{multi-target-collision resistance} on an underlying hash function. This notion captures the inability of an adversary to find collisions in a hash function given a potentially large set of target hashes \cite{xmsst} \cite{sphincs+}. Hypertree pruning introduces a new factor to analyze against this security notion - namely the inert surrogate hashes which we use in place of valid OTS key hashes.
 
 To argue security for hypertree pruning, it is necessary to inspect how surrogates impact multi-target-collision resistance assumptions. While surrogates are presumed inert, they may act as targets for adversaries in collision-finding attacks, just as any other node in the hypertree. The scheme must remain secure even with possibly many surrogates inserted into arbitrary locations in the hypertree.
 
@@ -84,14 +84,14 @@ Hypertree-based signature schemes are parameterized to target a prescribed limit
 
 By removing some of the leaves of the bottom layer, we have reduced the number of leaves capable of signing messages, and this \emph{must} affect the signature budget, or else if all other parameters of the scheme remained equal the resulting pruned key would be weakened before its signature budget is exceeded.
 
-\subsubsection{XMSS$^\text{MT}$}
+\subsubsection{\xmssmt}
 
-In the case of XMSS$^\text{MT}$, pruning $p$ bottom-layer leaves removes $p$ OTS keys which would otherwise be capable of signing one message each. The signer must take care to avoid unusable pruned leaf keys when signing, but the XMSS$^\text{MT}$ signer has full control of which bottom-layer leaf is used for any given signature, and so they can easily skip over any pruned leaves when incrementing their stateful counter, leaving $2^h - p$ perfectly usable OTS keys.
+In the case of \xmssmt, pruning $p$ bottom-layer leaves removes $p$ OTS keys which would otherwise be capable of signing one message each. The signer must take care to avoid unusable pruned leaf keys when signing, but the \xmssmt signer has full control of which bottom-layer leaf is used for any given signature, and so they can easily skip over any pruned leaves when incrementing their stateful counter, leaving $2^h - p$ perfectly usable OTS keys.
 
 This gives us a straightforward way to argue security.
 
-\begin{theorem}[XMSS$^\text{MT}$ Pruning Security]
-XMSS$^\text{MT}$ with hypertree height $h$ and with $p$ bottom-layer leaves pruned is EU-CMA-secure if a key issues no more than $2^h - p$ signatures.
+\begin{theorem}[\xmssmt Pruning Security]
+\xmssmt with hypertree height $h$ and with $p$ bottom-layer leaves pruned is EU-CMA-secure if a key issues no more than $2^h - p$ signatures.
 \end{theorem}
 
 % TODO proof
@@ -100,9 +100,9 @@ XMSS$^\text{MT}$ with hypertree height $h$ and with $p$ bottom-layer leaves prun
 
 For schemes derived from SPHINCS the security argument must be more subtle.
 
-The primary generic attack of note against pruned SPHINCS is a forgery against the FTS subscheme. The SPHINCS$^+$ signer is stateless, and picks FTS leaves pseudorandomly. Ordinarily the scheme is parameterized such that after $q_s$ signing queries, each FTS leaf is expected to be used only a few times, such that any adversary successfully attacking an FTS key is expected to invoke a large number $q_h = 2^\lambda$ hash queries, for a given security parameter $\lambda$.
+The primary generic attack of note against pruned SPHINCS is a forgery against the FTS subscheme. The \sphincsplus signer is stateless, and picks FTS leaves pseudorandomly. Ordinarily the scheme is parameterized such that after $q_s$ signing queries, each FTS leaf is expected to be used only a few times, such that any adversary successfully attacking an FTS key is expected to invoke a large number $q_h = 2^\lambda$ hash queries, for a given security parameter $\lambda$.
 
-To argue pruned SPHINCS$^+$ is secure against FTS forgery, we take a generic approach by reducing the FTS-forgery security of pruned SPHINCS$^+$ to that of a SPHINCS$^+$ instance with a larger signing query limit.
+To argue pruned \sphincsplus is secure against FTS forgery, we take a generic approach by reducing the FTS-forgery security of pruned \sphincsplus to that of a \sphincsplus instance with a larger signing query limit.
 
 \begin{assumption}[FTS Security Determinism]
 \label{assumption:fts}
@@ -111,8 +111,8 @@ To argue pruned SPHINCS$^+$ is secure against FTS forgery, we take a generic app
 
 This is the case for FORS and other hash-based FTS schemes. % TODO proof?
 
-\begin{theorem}[SPHINCS$^+$ Pruning Security]
-Let $\mathcal A$ be an adversary for a SPHINCS$^+$ instance with $2^h$ FTS leaves, which invokes $q_s$ signing queries and $q_h$ hash queries to forge an FTS signature. Then $\mathcal A$ must invoke at least $q_h$ hash queries to forge an FTS signature on a SPHINCS$^+$ instance with $2^h - p$ FTS leaves after invoking $q_s' = q_s \cdot \frac{2^h - p}{2^h}$ signing queries.
+\begin{theorem}[\sphincsplus Pruning Security]
+Let $\mathcal A$ be an adversary for a \sphincsplus instance with $2^h$ FTS leaves, which invokes $q_s$ signing queries and $q_h$ hash queries to forge an FTS signature. Then $\mathcal A$ must invoke at least $q_h$ hash queries to forge an FTS signature on a \sphincsplus instance with $2^h - p$ FTS leaves after invoking $q_s' = q_s \cdot \frac{2^h - p}{2^h}$ signing queries.
 \end{theorem}
 
 \begin{proof}
@@ -121,8 +121,8 @@ In general, in a set $S$ of cardinality $m$, the probability of randomly selecti
 Therefore:
 
 \begin{enumerate}
-  \item In a SPHINCS$^+$ hypertree with $2^h$ FTS leaves, the probability of randomly selecting and using any one FTS key is $\frac{1}{2^h}$. After $q_s$ independent random selections, we expect each FTS key to be used $\frac{q_s}{2^h}$ times.
-  \item In a SPHINCS$^+$ hypertree with $2^h - p$ FTS leaves, the probability of randomly selecting and using any one FTS key is $\frac{1}{2^h - p}$. After $q_s' = q_s \cdot \frac{2^h - p}{2^h}$ independent random selections, we expect each FTS key to be used $\frac{q_s'}{2^h - p}$ times.
+  \item In a \sphincsplus hypertree with $2^h$ FTS leaves, the probability of randomly selecting and using any one FTS key is $\frac{1}{2^h}$. After $q_s$ independent random selections, we expect each FTS key to be used $\frac{q_s}{2^h}$ times.
+  \item In a \sphincsplus hypertree with $2^h - p$ FTS leaves, the probability of randomly selecting and using any one FTS key is $\frac{1}{2^h - p}$. After $q_s' = q_s \cdot \frac{2^h - p}{2^h}$ independent random selections, we expect each FTS key to be used $\frac{q_s'}{2^h - p}$ times.
 \end{enumerate}
 
 Simplifying, we find the expected number of selections per FTS leaf in the hypertree is identical in both cases:
@@ -136,7 +136,7 @@ Because the expected signing usage per FTS leaf is the same in both cases, and b
 
 \end{proof}
 
-This theorem captures the fact that pruning $p$ FTS leaves from a SPHINCS$^+$ gives no forgery advantage to an adversary, \textbf{provided the signer reduces their signature budget} to $q_s' = q_s \cdot \frac{2^h - p}{2^h}$. The FTS leaves of a pruned key are thus as secure against forgery after $q_s'$ signatures as the FTS leaves of a full unpruned key after $q_s$ signatures.
+This theorem captures the fact that pruning $p$ FTS leaves from a \sphincsplus gives no forgery advantage to an adversary, \textbf{provided the signer reduces their signature budget} to $q_s' = q_s \cdot \frac{2^h - p}{2^h}$. The FTS leaves of a pruned key are thus as secure against forgery after $q_s'$ signatures as the FTS leaves of a full unpruned key after $q_s$ signatures.
 
 \subsection{Signer Compatibility}
 
@@ -144,7 +144,7 @@ Hypertree pruning comes at a cost to signer compatibility. Two signer implementa
 
 This incompatibility may seem obvious, but it is important because it leads to a security issue.
 
-Consider two SPHINCS or XMSS$^\text{MT}$ signers who use the same secret key: One uses hypertree pruning and one who does not. We call these the \emph{pruning signer} and the \emph{standard signer} respectively. Assume the pruning signer prunes at least one XMSS layer \emph{other} than the root XMSS tree. Then those pruned XMSS trees will have different root hashes than those of the standard signer, because the pruning signer will replace some of the valid OTS keys (used by the standard signer) with surrogates. If both signers then create signatures which certify such an XMSS tree, then \textbf{the signers will accidentally reuse the same OTS key to certify distinct XMSS roots}. This admits forgeries and breaks the security of the entire scheme.
+Consider two SPHINCS or \xmssmt signers who use the same secret key: One uses hypertree pruning and one who does not. We call these the \emph{pruning signer} and the \emph{standard signer} respectively. Assume the pruning signer prunes at least one XMSS layer \emph{other} than the root XMSS tree. Then those pruned XMSS trees will have different root hashes than those of the standard signer, because the pruning signer will replace some of the valid OTS keys (used by the standard signer) with surrogates. If both signers then create signatures which certify such an XMSS tree, then \textbf{the signers will accidentally reuse the same OTS key to certify distinct XMSS roots}. This admits forgeries and breaks the security of the entire scheme.
 
 The same problem can occur if a keypair is reused with different pruning strategies, or with different surrogate-generation techniques.
 
