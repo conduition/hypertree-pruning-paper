@@ -1,0 +1,37 @@
+\section{Optimization}
+\label{sec:5}
+
+In \secref{s3:layer-pruning}, we showed that any pruning strategy applied to a SPHINCS hypertree of height $h$ comes with an associated \emph{grinding cost}, which is the expected number of randomizer candidates the signer expects to sample before finding one which selects an unpruned FTS leaf.
+
+$$ E[\text{\# candidates}] = \frac{2^h}{2^h - p} $$
+
+As $h$ is a fixed constant, the grinding cost is a univariate function $g(p)$ of the number of FTS leaves $p$ pruned by the strategy.
+
+$$ g(p) = \frac{2^h}{2^h - p} $$
+
+The grinding cost of a pruning strategy is deducted out of the performance gains derived from pruning, tempering the positive effects of pruning, and in some cases even resulting in a net performance loss. Thus it is desirable for signers to minimize $g(p)$ by minimizing $p$ as much as possible.
+
+This metric $p$ also affects the security of both XMSS$^\text{MT}$ and SPHINCS$^+$, as we described in \secref{s3:layer-pruning}, requiring a reduction in signature budget which scales linearly with $p$ in both cases.
+
+\begin{itemize}
+  \item For XMSS$^\text{MT}$, $p$ indicates the number of message-signing OTS keys which have been pruned, and to avoid overuse the signature budget must be reduced by exactly $p$ signatures.
+  \item For SPHINCS$^+$, $p$ indicates the number of message-signing FTS keys which have been pruned, and to maintain the same expected FTS security level, the signature budget must be reduced by a factor $\frac{2^h - p}{2^h}$.
+\end{itemize}
+
+In \secref{s3:layer-pruning}, we showed that pruning an OTS leaf from different XMSS trees seems to have variable effects on this critical number $p$. We briefly described a simple framework to make pruning easier to reason about, by pruning entire \emph{layers} rather than pruning individual XMSS trees.
+
+Even within this layer pruning framework, it seems unclear at first blush how to go about deciding exactly \emph{which layers} to prune, aside from the fact that the root XMSS tree seems to be the most desirable to prune if one seeks to optimize key-generation. But what if a signer seeks to optimize for signing speed instead? Which layers ought to be pruned, in what order, and to what degree?
+
+In this section, we find a pruning strategy which offers the best possible improvement in signing speed that can be achieved with hypertree pruning, and prove this strategy is optimal.
+
+\subsection{Optimal Pruning}
+
+We first define what an ``optimal" pruning strategy means.
+
+\paragraph{Optimal Pruning.} An optimal pruning strategy is one which minimizes the number of bottom-layer leaves pruned from the hypertree, while maximizing the expected number of OTS key-generations saved during a particular operation, such as key-generation or signing.
+
+The optimal pruning strategy for key-generation is straightforward. To maximize keygen performance at the cost of signature budget, we may simply use \emph{maximal pruning}: prune all but one leaf of the XMSS root tree. Since there is only one tree, and pruning any leaf has the same effect as pruning any other, there is no ambiguity. Each leaf pruned results in a linear improvement in key-generation performance, and a linear increase in the number $p$ of pruned bottom-layer FTS leaves.
+
+The rest of this section will pursue the optimal pruning strategy for signing.
+
+TODO
