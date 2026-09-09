@@ -1,0 +1,21 @@
+\section{Privacy}
+\label{sec:7}
+
+In \secref{s4:collision-finding} we used static surrogates as an example to demonstrate security holds even with an elementary approach to surrogate-generation. Static surrogates are simple and cheap, but may not be advisable for all use-cases, as using a static surrogate leaks the information that a hypertree is pruned, and depending on context may also leak the degree of pruning and the pruning strategy used, both of which may help to fingerprint the signer uniquely.
+
+While this makes to difference to an honest verifier, it may provide useful information to an attacker, or give reason for a stringent verifier to flag, censor, or otherwise treat the signature differently than that of an unpruned key.
+
+We therefore find it a worthwhile goal to reduce as much as possible the information leaked by pruning, and explore options to do so in this subsection.
+
+\subsubsection{Unique Surrogates}
+
+We note the most readily achievable improvement in pruning privacy is to generate unique surrogates for every location in the tree, in a way that is unpredictable to any observer.
+
+Given a tweakable hash function $\mathbf{Th}$ (as defined earlier in \secref{s4:collision-finding}), we can achieve this easily by generating a secret \emph{surrogate seed} $\mathbf{SK}.\mathsf{surr}$, and deriving each surrogate hash $l_i$ from the seed with $\mathbf{Th}$ with a unique tweak $T_i$.
+
+$$ l_i \leftarrow \mathbf{Th}(P, T_i, \mathbf{SK}.\mathsf{surr}) $$
+
+$\mathbf{SK}.\mathsf{surr}$ must be stored alongside or derived from the secret signing key.
+
+\subsubsection{Randomized Surrogate Positions}
+
