@@ -290,7 +290,7 @@ For \xmssmt, the grinding cost term is zero, so we have a total signing cost of
   }
 \end{equation}
 
-hash evaluations.
+hash evaluations.\footnote{\textbf{Caveat}: This \xmssmt cost analysis covers only cache-free signers, who regenerate XMSS trees on every signing attempt. Pruning signers who use caching mechanisms such as \cite{xmssmt_caching} or \cite{bds} require a new cost analysis, which we leave as open work.}
 
 We observe that for \xmssmt, the signing cost is a linear function of $x$ with negative slope, so increasing the pruning parameter $x$ always decreases signing cost, up to the extreme as $x \to 1$  where the hypertree becomes unusable. Whereas for \sphincsplus, the signing cost term is this same linear function, while the additional grinding cost becomes hyperbolic as $x \to 1$: Beyond a parameter-set-dependent inflection point, the grinding cost term quickly dominates the signing cost term.
 
