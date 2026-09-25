@@ -22,3 +22,15 @@ In \secref{sec:5} we find formulas to quantify performance improvements of hyper
 In \secref{sec:6} we apply these strategies to well-known instances of SPHINCS like SLH-DSA, and find concrete performance gains ranging from mild to extreme speedups, especially for key-generation.
 
 In \secref{sec:7} we analyze privacy and offer pruning strategies to mitigate fingerprinting of signer implementations.
+
+\subsection{Notation}
+
+We write $\mathbb Z_v$ for the set of non-negative integers less than $v$, and $\mathbb Z^w_v$ for the space of $w$-dimensional vectors with elements in $\mathbb Z_v$.
+
+We write $a \| b$ for the concatenation of bit strings $a$ and $b$.
+
+We write $x \leftarrow y$ to assign the value of $y$ to the variable $x$.
+
+We use $a \rand B$ to denote uniform random sampling of $a$ from the set $B$.
+
+We write $f: \mathcal X \times \mathcal Y \to \mathcal W$ to define the interface of a function $f(x, y)$ with inputs $x \in \mathcal X$, and $y \in \mathcal Y$, and output space $\mathcal W$.
