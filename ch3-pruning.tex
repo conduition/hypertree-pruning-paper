@@ -36,23 +36,44 @@ This clearly prevents the signer from using the pruned OTS keys, but it also sav
 A merkle node whose children are all pruned may be substituted by a single surrogate, as shown in \hyperref[fig:xmss]{Figure \ref{fig:xmss}}: The third and fourth OTS leaves are pruned, so their parent node can be replaced with a surrogate instead of generating two surrogates for the leaves. This saves work because the signer need not waste effort generating and hashing inert merkle nodes which will never need to be revealed in a signature anyway.
 
 \subsection{Definitions}
-\label{s1:definitions}
+\label{definitions}
 
-\paragraph{Signature Budget.} The \emph{signature budget} of a hash-based keypair is the number of unique signatures the keypair can issue before the security of the keypair against forgery drops below a target parameter $\lambda$ bits. More precisely, the signature budget is exhausted once issuing another signature would cause the probability of an attacker succeeding in a forgery attempt to exceed $\frac{1}{2^\lambda}$.
+\begin{definition}[Signature Budget]
+The \emph{signature budget} of a hash-based keypair is the number of unique signatures the keypair can issue before the security of the keypair against forgery drops below a target parameter $\lambda$ bits. The signature budget is exhausted once issuing another signature would cause the probability of an attacker succeeding in a forgery attempt to exceed $\frac{1}{2^\lambda}$.
+\end{definition}
 
-\paragraph{Surrogate.} A \emph{surrogate} is a byte string generated \emph{without} using the OTS scheme's key-generation algorithm.
+\begin{definition}[Surrogate]
+\label{def:surrogate}
+A \emph{surrogate} is a byte string generated without using the OTS scheme's key-generation algorithm. Colloquially we say such a surrogate is \emph{inert} under the OTS scheme.
+\end{definition}
 
-\paragraph{Pruning Degree.} We refer to the number of pruned OTS leaves as the \emph{pruning degree} of a pruned XMSS tree. As OTS key-generation dominates XMSS runtime, the computational work saved in generating a pruned XMSS tree of height is directly proportional to its pruning degree.
+\begin{definition}[Pruning Degree]
+The number of pruned OTS leaves in an XMSS tree is called its \emph{pruning degree}.
+\end{definition}
 
-\paragraph{Pruning Rate.} The fraction of OTS leaves which are pruned is called the \emph{pruning rate}. An unpruned XMSS tree with $2^h$ leaves has pruning rate $r = 0$. The same tree with a pruning degree of $p$ has a pruning rate of $r = \frac{p}{2^h}$. Speedup and signature budget reductions from pruning are proportional to $(1 - r)^{-1}$.
+As OTS key-generation dominates XMSS runtime, the computational work saved in generating a pruned XMSS tree of height is directly proportional to its pruning degree.
 
-\paragraph{Pruning Strategy.} The choice of which OTS leaf keys to prune.
+\begin{definition}[Pruning Rate]
+The fraction of OTS leaves in an XMSS tree which are pruned is called its \emph{pruning rate}. An unpruned XMSS tree with $2^h$ leaves has pruning rate $r = 0$. A tree with a pruning degree of $p$ has a pruning rate of $r = \frac{p}{2^h}$.
+\end{definition}
 
-\paragraph{Maximal Pruning.} An XMSS tree of height $h$ is said to be \emph{maximally pruned} if its pruning degree is $2^h - 1$, i.e. if all but one OTS leaves have been pruned. \hyperref[fig:xmss-pruning]{Figure \ref{fig:xmss-pruning}} illustrates a maximally pruned XMSS tree of height $h = 2$ where three OTS leaves have been pruned.
+Speedup and signature budget reductions from XMSS pruning are proportional to $(1 - r)^{-1}$.
+
+\begin{definition}[Pruning Strategy]
+A \emph{pruning strategy} is a signer-controlled algorithm that determines which OTS leaf keys to prune.
+\end{definition}
+
+\begin{definition}[Maximal Pruning]
+An XMSS tree of height $h$ is said to be \emph{maximally pruned} if its pruning degree is $2^h - 1$, i.e. if all but one OTS leaves have been pruned.
+\end{definition}
+
+\hyperref[fig:xmss-pruning]{Figure \ref{fig:xmss-pruning}} illustrates a maximally pruned XMSS tree of height $h = 2$ where three OTS leaves have been pruned.
 
 \subsection{Generating Surrogates}
 
-The only security invariants that a surrogate must fulfill are \emph{inertness} (under the OTS signature scheme), and \emph{consistency} (the same leaf should always be replaced with the same surrogate\footnote{Consistency is a security requirement needed for hypertree pruning. If surrogates change over multiple signatures, a hypertree signer may expose their key to forgery by reusing an OTS key to certify different messages. For XMSS pruning, consistency is only a correctness requirement, not a security invariant.}). For practical usage, surrogates should also be fast to generate. Aside from this, surrogates could be anything.
+The only security invariants that a surrogate must fulfill are \emph{inertness} under the OTS signature scheme (as described in \hyperref[def:surrogate]{Definition \ref{def:surrogate}}), and \emph{consistency}: the same leaf must always be replaced with the same surrogate under the same keypair\footnote{Consistency is a security requirement needed for hypertree pruning. If surrogates change over multiple signatures, a hypertree signer may expose their key to forgery by reusing an OTS key to certify different messages. For XMSS pruning, consistency is only a correctness requirement, not a security invariant.}.
+
+For practical usage, surrogates should also be fast to generate.
 
 A simple pragmatic choice would be the null hash, of all zero bytes. Using the null hash as a surrogate to prune OTS leaves is fast, transparently inert, and requires minimal implementation complexity.
 
@@ -85,15 +106,15 @@ To the fixed-behavior verifier, a correct hypertree signature will be equally va
 \subsubsection{Grinding}
 \label{s3:grinding}
 
-In the case of \sphincsplus, special care must be taken to avoid pruned nodes when signing. The \sphincsplus verifier algorithm samples an FTS keypair address pseudorandomly via a hash function $\mathbf{H}_\text{msg}$ before conducting signature verification. If this hash selects an FTS leaf whose OTS parent has been pruned, then it is impossible for the signer to produce a valid signature using this FTS key. The signer \textbf{must} use only a randomly sampled FTS key whose parent node in the hypertree was not pruned.
+In the case of \sphincsplus, special care must be taken to avoid pruned nodes when signing. The \sphincsplus verifier algorithm samples an FTS keypair address pseudorandomly via a hash function $\hmsg$ before conducting signature verification. If this hash selects an FTS leaf whose OTS parent has been pruned, then it is impossible for the signer to produce a valid signature using this FTS key. The signer \textbf{must} use only a randomly sampled FTS key whose parent node in the hypertree was not pruned.
 
 Unlike \xmssmt, the \sphincsplus signer cannot instruct the verifier to use a specific FTS keypair since the FTS address is sampled pseudorandomly to achieve stateless security. However, the signer \emph{can} control the inputs to the FTS address-sampling function:
 
-$$ (\mathrm{MD} \ \|\ \mathrm{idx}) = \mathbf{H}_\text{msg}(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M) $$
+$$ (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M) $$
 
-See {\cite{sphincs+}, page 8. $\mathbf{PK}.\mathsf{seed}$ and $\mathbf{PK}.\mathsf{root}$ are fixed by the signing keypair, but the signer can select a different randomizer $\mathbf R$, or choose a different message $M$ to sign, and so influence the output FTS address $\mathrm{idx}$ used by the verifier. This gives the signer a degree of freedom with which to \emph{grind} the FTS address-sampling function $\mathbf{H}_\text{msg}$.
+See {\cite{sphincs+}, page 8. $\mathbf{PK}.\mathsf{seed}$ and $\mathbf{PK}.\mathsf{root}$ are fixed by the signing keypair, but the signer can select a different randomizer $\mathbf R$, or choose a different message $M$ to sign, and so influence the output FTS address $\mathrm{idx}$ used by the verifier. This gives the signer a degree of freedom with which to vary the output of the FTS address-sampling function $\hmsg$ until it selects a usable FTS address. We call this process \emph{grinding}.
 
-More precisely, the signer uses rejection sampling on the inputs of $\mathbf{H}_\text{msg}$ until it selects an FTS leaf which has not been pruned.
+More precisely, the signer uses rejection sampling on the inputs of $\hmsg$ until it selects an FTS leaf which has not been pruned.
 
 Without loss of generality, we assume $\mathbf R$ is used as the free variable for grinding, so that any message can be signed.
 
@@ -129,25 +150,51 @@ Neither of these methods requires repeated evaluation of a hash function on secr
 
 Let $p$ FTS leaves have been pruned (either explicitly or because a parent OTS key has been pruned) in a hypertree of height $h$, with $2^h - p$ unpruned FTS leaves remaining. The probability of a candidate randomizer selecting an unpruned FTS leaf is exactly
 
-$$
-\begin{aligned}
-\Pr_{x \leftarrow \mathbb Z_{2^h}}[x < (2^h - p)] &= \frac{2^h - p}{2^h}  \\
-                          &= 1 - \frac{p}{2^h}  \\
-\end{aligned}
-$$
+\begin{align}
+\Pr_{y \rand \mathbb Z_{2^h}}[y < (2^h - p)] &= \frac{2^h - p}{2^h}  \\
+                                             &= 1 - \frac{p}{2^h}
+\end{align}
 
 $x$ is a random variable sampled uniformly from $\mathbb Z_{2^h}$ - the set of non-negative integers less than $2^h$.
 
 If each FTS address is sampled from a uniformly random distribution, then the expected number of FTS addresses the signer would need to sample before encountering an unpruned FTS leaf would be
 
-$$
-\begin{aligned}
+\begin{align}
 E[\text{\# candidates}] &= \frac{2^h}{2^h - p} \\
                         &= \frac{1}{1 - \frac{p}{2^h}}
-\end{aligned}
-$$
+\end{align}
 
-We define $E[\text{\# candidates}]$ to be the \emph{grinding cost} of a pruning strategy: Each grinding attempt that samples a candidate results in a constant amount of hashing work (namely sampling $\mathbf{R}$ and evaluating $\mathbf{H}_\text{msg}$). This metric will be important later, when we seek optimal pruning strategies.
+We define $E[\text{\# candidates}]$ to be the \emph{grinding cost} of a pruning strategy: Each grinding attempt that samples a candidate results in a constant amount of hashing work (namely sampling $\mathbf{R}$ and evaluating $\hmsg$). This metric will be important later, when we seek optimal pruning strategies.
+
+\subsection{Signature Budget}
+
+Hypertree-based signature schemes are parameterized to target a prescribed limit on the number of signing queries which the signer can safely answer. As defined in \secref{definitions}, we refer to this as the \emph{signature budget} of a keypair.
+
+By removing some of the leaves of the bottom layer, we have reduced the number of leaves capable of signing messages. Signatures which would've otherwise used the pruned leaves transfer to using the remaining unpruned leaves.
+
+If all other parameters of the scheme remained equal the pruned key's leaves would be used more frequently than would be secure. For \xmssmt, this means OTS leaves would be reused. For \sphincsplus, this means some FTS keys would be overused and their generic security against forgery would fall below accepted limits.
+
+To avoid this outcome, we must reduce the signature budget for the pruned scheme. We now discuss how to correctly reduce signature budgets for \xmssmt and \sphincsplus.
+
+\subsubsection{\xmssmt}
+
+In the case of \xmssmt, pruning $p$ bottom-layer leaves removes $p$ OTS keys which would otherwise be capable of signing one message each. The signer must take care to avoid unusable pruned leaf keys when signing, but the \xmssmt signer has full control of which bottom-layer leaf is used for any given signature, and so they can easily skip over any pruned leaves when incrementing their stateful counter, leaving $2^h - p$ perfectly usable OTS keys.
+
+This induces a straightforward rule that modifies the signature budget of \xmssmt to preserve security of the OTS scheme.
+
+\begin{pruning-rule}[\xmssmt Signature Budget]
+  Any \xmssmt key with hypertree height $h$ and with $p$ bottom-layer leaves pruned must issue no more than $2^h - p$ signatures.
+\end{pruning-rule}
+
+\subsubsection{SPHINCS}
+
+Unlike \xmssmt, the \sphincsplus signer is stateless. For each signature, the signer picks a bottom-layer leaf pseudorandomly. Further, the bottom-layer OTS leaves certify FTS keys, rather than signing messages directly.
+
+The primary generic attack of note against pruned \sphincsplus is forgery against the FTS subscheme. Standard \sphincsplus is parameterized such that after $q_s$ signing queries, the probability of an adversary guessing a randomizer and message pair whose image under $\hmsg$ is covered by the queried FTS signatures (leading to a forgery) is less than $\frac{1}{2^\lambda}$, where $\lambda$ is the bit-security parameter.
+
+With $p$ bottom-layer leaves pruned, and the signer grinding to avoid them, the remaining $2^h - p$ FTS keys certified by the bottom OTS layer are used more frequently. Instead of a uniform random distribution across all $2^h$ FTS keys, the $q_s$ signatures queried from the pruned \sphincsplus signer are distributed uniformly across only $2^h - p$ FTS keys. Meanwhile, the adversary's query to $\hmsg$ is still randomly distributed among all $2^h$ bottom-layer leaves (including pruned ones).
+
+We therefore require new formulas distinct from (but closely related to) those of \cite{sphincs+} to determine an attacker's success probability, and thus to find a new safe bound for the signature budget $q_s$. We defer this critical work to \secref{s4:itsr}.
 
 \subsection{Root Tree Pruning}
 
@@ -170,7 +217,7 @@ usable bottom-layer leaves.
 
 Recall that in hypertree-based signature schemes like \sphincsplus and \xmssmt, computing the root hash of the root XMSS tree dominates the runtime of key-generation algorithms. Thus, saving OTS key-generations by pruning the root tree results in a speedup of key-generation for these schemes. The magnitude of this speedup is determined by the fraction of OTS leaves pruned from the root tree.
 
-\paragraph{Example.} Consider if we applied pruning degree $p = 2^{h' - 1}$ to the root tree, i.e. pruning exactly half of the OTS leaves. Then key-generation performance would improve by approximately a factor of two, because only half as many OTS keys need to be generated. The number of bottom-layer leaves of the hypertree would be reduced by a factor of two, because exactly half of the hypertree has been pruned and is no longer usable. This is the same effect as decrementing the overall hypertree height $h \leftarrow h - 1$.
+\paragraph{Example.} Consider if we applied pruning degree $p = 2^{h' - 1}$ to the root tree, i.e. pruning exactly half of the OTS leaves (pruning rate $\frac{1}{2}$). Then key-generation performance would improve by approximately a factor of two, because only half as many OTS keys need to be generated. The number of bottom-layer leaves of the hypertree would be reduced by a factor of two, because exactly half of the hypertree has been pruned and is no longer usable. This is the same effect as decrementing the overall hypertree height $h \leftarrow h - 1$.
 
 \paragraph{Maximal Pruning.} In the most extreme case, if we apply pruning degree $p = 2^{h'} - 1$ to the root tree, this reduces key-generation time to a minimum, improving key-generation performance by a factor of approximately $2^{h'}$ because we now require only a single OTS key-generation. However, we have also removed \textbf{almost all} of the leaves in the bottom-layer: We now only have $2^{h - h'}$ usable bottom-layer leaves remaining. This is the same effect as decrementing the hypertree layer count $d \leftarrow d - 1$.
 
