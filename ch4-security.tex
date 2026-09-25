@@ -219,6 +219,7 @@ Unfortunately we found no closed form solution for $w$, but it can be solved for
 Pruning implementors wishing to avoid the extra computation can safely set $w = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{x}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(x, p, v q_s \right) \lesssim P_\text{cover}(x, q_s)$ (i.e. more secure against forgery than unprned SPHINCS).
 
 \subsection{Security Reduction}
+\label{s4:reduction}
 
 Herein follows an elementary reduction to the security of \sphincsplus.
 

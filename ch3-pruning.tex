@@ -180,11 +180,7 @@ To avoid this outcome, we must reduce the signature budget for the pruned scheme
 
 In the case of \xmssmt, pruning $p$ bottom-layer leaves removes $p$ OTS keys which would otherwise be capable of signing one message each. The signer must take care to avoid unusable pruned leaf keys when signing, but the \xmssmt signer has full control of which bottom-layer leaf is used for any given signature, and so they can easily skip over any pruned leaves when incrementing their stateful counter, leaving $2^h - p$ perfectly usable OTS keys.
 
-This induces a straightforward rule that modifies the signature budget of \xmssmt to preserve security of the OTS scheme.
-
-\begin{pruning-rule}[\xmssmt Signature Budget]
-  Any \xmssmt key with hypertree height $h$ and with $p$ bottom-layer leaves pruned must issue no more than $2^h - p$ signatures.
-\end{pruning-rule}
+This induces a straightforward rule that modifies the signature budget of \xmssmt to preserve security of the OTS scheme: Any \xmssmt key with hypertree height $h$ and with $p$ bottom-layer leaves pruned must issue no more than $2^h - p$ signatures.
 
 \subsubsection{SPHINCS}
 
@@ -221,36 +217,28 @@ Recall that in hypertree-based signature schemes like \sphincsplus and \xmssmt, 
 
 \paragraph{Maximal Pruning.} In the most extreme case, if we apply pruning degree $p = 2^{h'} - 1$ to the root tree, this reduces key-generation time to a minimum, improving key-generation performance by a factor of approximately $2^{h'}$ because we now require only a single OTS key-generation. However, we have also removed \textbf{almost all} of the leaves in the bottom-layer: We now only have $2^{h - h'}$ usable bottom-layer leaves remaining. This is the same effect as decrementing the hypertree layer count $d \leftarrow d - 1$.
 
-\bigskip
+\begin{definition}[Maximal Pruning]
+  For an XMSS tree of height $h'$, we say the tree is \emph{maximally pruned} if $2^{h'} - 1$ OTS leaves are pruned.
+\end{definition}
 
 Pruning the root tree also affects signing performance. In an unpruned hypertree, the signer must generate $d$ XMSS trees each with $2^{h'}$ OTS leaves, so signer must compute roughly $d \cdot 2^{h'}$ OTS key-generations. With a root tree pruned to degree $p$, this work reduces to $d \cdot 2^{h'} - p$.
 
-This is not as significant of a speedup for signing as it was for key-generation. In \sphincsplus any signing speedup is further diminished by the computational burdens of randomizer grinding and FTS signing. It turns out pruning the root tree is a poor strategy if one's goal is to improve signing speed. In \secref{sec:5} we describe an optimal pruning strategy to improve signing performance.
+Root tree pruning is not as significant of a speedup for signing as for key-generation. In \sphincsplus any signing speedup is further diminished by the computational burdens of randomizer grinding and FTS signing. It turns out pruning the root tree is a poor strategy if one's goal is to improve signing speed. In \secref{sec:5} we describe an optimal pruning strategy to improve signing performance.
 
 Pruning a leaf from the root XMSS tree improves both key-generation and signing performance, but for all layers below that, pruning can only affect signing performance, since hypertree key-generation does not require the generation of any tree but the root. We will now discuss the effects of pruning non-root XMSS trees.
 
-\subsection{Layer Pruning}
-\label{s3:layer-pruning}
+\subsection{Lower Layer Pruning}
+\label{s3:lower-layer-pruning}
 
 Pruning can be applied to any XMSS tree in any layer of the hypertree, though it may have distinct effects depending on which XMSS tree is pruned.
 
-For example, pruning an OTS leaf from a single XMSS tree on the bottom layer removes only a single bottom-layer leaf, and so has negligible impact on security. For hypertrees of any reasonable height, the chance of a signer actually generating that one specific XMSS tree is exceedingly low, and so the improvement in signing performance is inconsistent and negligible.
+Pruning an OTS leaf from a single XMSS tree on the bottom layer removes only a single bottom-layer leaf, and so has negligible impact on security. For hypertrees of any reasonable height, the chance of a signer actually generating that one specific XMSS tree is exceedingly low, and so the improvement in signing performance is inconsistent and negligible.
 
-The downstream impact on signing performance and security depends not just on which layer the XMSS tree exists in, but also on whether the parent trees above it or descendant trees below it have been pruned themselves. Pruning a tree whose parent OTS key has already been pruned clearly has no effect on security or performance since it will never be generated anyway. Pruning a tree whose child trees are all fresh and unpruned will have a greater impact on security than pruning a tree whose children are already heavily pruned.
+Conversely, pruning a single OTS leaf from a higher layer has an outsized impact on both security and performance: More bottom-layer leaves are pruned by doing so, and the XMSS tree containing the pruned leaf is more likely to be generated during signing.
 
-With a complex dependent relationship like this, it is initially unclear exactly how one might choose which XMSS trees to prune, and how to prune them.
+The impact of pruning on signing performance and security depends not just on the layer the target XMSS tree lives in, but also on whether the parent trees above it or descendant trees below it have been pruned themselves. Pruning an XMSS tree whose parent OTS key has already been pruned clearly has no effect on security or performance since that tree will never be generated anyway. Pruning a tree whose child trees are all fresh and unpruned will have a greater impact on security than pruning a tree whose children are already heavily pruned.
 
-To provide an easier framework in which to reason about the effects of hypertree pruning, we will hereafter refer to pruning entire layers of the hypertree, rather than pruning individual trees. We define \emph{layer pruning} as follows.
-
-\paragraph{Layer Pruning.} To prune a hypertree layer with pruning degree $p$, we prune exactly $p$ OTS leaves from \textbf{every XMSS tree in the layer}.
-
-\bigskip
-
-The positions of pruned leaves in each XMSS tree may be distinct, or they may be uniform across all trees in the layer - The effect on security and performance is identical either way, but \emph{only if descendant layers are all pruned consistently}.
-
-This is why we should not pick and choose XMSS trees to prune more than others in the same layer. If some trees on a layer were pruned more than others, then the choice of leaves pruned from higher layers becomes material for security.
-
-Pruning XMSS trees uniformly across each layer saves us from this tiresome complexity, and will enable us to more precisely quantify the security and performance effects of hypertree pruning in \secref{sec:5}.
+With a complex dependent relationship like this, it is initially unclear exactly how one might choose which XMSS trees to prune, and how to prune them. We will resolve this question in \secref{sec:5}.
 
 \subsubsection{Visualization}
 
