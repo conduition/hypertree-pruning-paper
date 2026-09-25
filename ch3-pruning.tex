@@ -3,7 +3,7 @@
 
 Before generalizing to hypertrees, we will first familiarize ourselves with the concept of XMSS pruning.
 
-An XMSS tree of height $h$ is constructed from $2^h$ OTS leaf keys. At the bottom layer 0 of the tree, the OTS leaf public keys are hashed, and those hashes form the leaves of a binary merkle tree of height $h$. The root of this Merkle tree is the XMSS public key. Since each OTS leaf may be used only once, the XMSS key in question can produce up to $2^h$ signatures.
+An XMSS tree of height $h$ is constructed from $2^h$ OTS leaf keys. At the bottom layer 0 of the tree, the OTS leaf public keys are hashed, and those hashes form the leaves of a binary merkle tree of height $h$. The root of this Merkle tree is the XMSS public key. Since each OTS leaf may be used only once, the XMSS key in question can produce up to $2^h$ signatures, each consisting of an OTS signature followed by a merkle authentication path which proves the OTS key was committed as a leaf of the XMSS tree.
 
 \begin{figure}[h]
 \tikzimg{img/xmss}
