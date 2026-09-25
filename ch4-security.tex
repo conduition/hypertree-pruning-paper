@@ -5,171 +5,305 @@ In this section, we prove the security of a pruned \sphincsplus scheme reduces t
 
 \subsection{Tweakable Hash Functions}
 
-We make use of the notion of \emph{tweakable hash functions} from \cite{sphincs+}.
+We make use of the notion of \emph{tweakable hash functions} from \cite{sphincs+} \cite{sphincs+proof}.
 
-\paragraph{Tweakable Hash Functions.} Let $n, \alpha \in \mathbb N$ be positive integers. Let $\mathcal P$ be the public parameter space, and let $\mathcal T$ be the tweak space. We define a tweakable hash function as
+\begin{definition}[Tweakable Hash Function.]
+Let $n, \alpha \in \mathbb N$ be positive integers. Let $\mathcal P$ be the public parameter space, and let $\mathcal T$ be the tweak space. We define a tweakable hash function as an efficient function
+\end{definition}
 
 $$ \mathbf{Th}: \mathcal P \times \mathcal T \times \{0, 1\}^\alpha \rightarrow \{0, 1\}^n $$
 $$ l \leftarrow \mathbf{Th}(P, T, M) $$
 
-which maps an $\alpha$-bit message to an $n$-bit hash $l$, keyed by public parameters $P$ and tweak $T$.
+which maps an $\alpha$-bit message $M$ to an $n$-bit hash $l$, keyed by public parameters $P$ and tweak $T$.
 
-In practical constructions, this hash function is built by setting the public parameter space $\mathcal P = \{0, 1\}^n$ to encode a high-entropy public seed that is unique per keypair, and $\mathcal T$ to encode a low-entropy \emph{address}, which is predictable but unique for every invocation of $\mathbf{Th}$ in the signature scheme.
+In practical constructions, this hash function is built by setting the public parameter space $\mathcal P = \{0, 1\}^n$ to encode a high-entropy public seed that is unique per keypair, and $\mathcal T$ to encode a low-entropy \emph{address}, which is predictable but unique for every invocation of $\mathbf{Th}$ in the signature scheme. $\mathbf{Th}$ is then constructed by evaluating a primitve hash function $H: \{0, 1\}^* \to \{0, 1\}^n$ on the concatenation of the inputs to $\mathbf{Th}$.
+
+\subsection{Keyed Hash Functions}
+
+\sphincsplus makes use of a keyed hash function $\hmsg: \{0, 1\}^n \times \{0, 1\}^n \times \{0, 1\}^n \times \{0, 1\}^* \to \{0, 1\}^m$.
+
+$\hmsg$ maps a randomizer $\mathbf{R} \in \{0, 1\}^n$, public key $\mathbf{PK} \in \{0, 1\}^{2n}$, and message $M \in \{0, 1\}^*$ to a specific FTS address $\mathrm{idx} \in \mathbb Z_{2^h}$, and a message digest $\mathrm{MD} \in \{0, 1\}^\alpha$ that an FTS key will then sign. These components are decomposed from the $m$-bit output of $\hmsg$.
+
+$$ (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M) $$
+
+Note the $\mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}$ arguments are implicit in the context of a specific keypair.
 
 \subsection{Security Notions}
 
-The security of \sphincsplus derives from \emph{PQ-SM-TCR} and \emph{PQ-SM-DSPR} assumptions on an underlying tweakable hash function $\mathbf{Th}$.
+The security of \sphincsplus, proven more tightly in \cite{sphincs+proof}, derives from assumptions on the properties of a tweakable hash function $\mathbf{Th}$, as well as an assumption on a keyed hash function $\hmsg: \{0, 1\}^n \times \{0, 1\}^* \to \{0, 1\}^m$. We briefly review the notions relevant to this work.
 
-\emph{PQ-SM-TCR} captures the (in)ability of an adversary to find collisions in $\mathbf{Th}$ among a large set of target message-hash pairs, contingent on each message being hashed with a distinct tweak \cite{xmsst} \cite{sphincs+}. The \emph{PQ-SM-TCR} security game is a two-stage game where an adversary first adaptively queries an oracle for $\mathbf{Th}(P, \cdot, \cdot)$ on a sequence of $p \le |\mathcal T|$ target message and tweak pairs $\{(T_i, m_i)\}_{i=1}^{p}$, with all $T_i$ distinct. During the first stage, the public parameter $P \in \mathcal P$ remains unknown. After $p$ queries, the adversary receives $P$, and is challenged in the second stage to find a collision $(i, m')$ such that $\mathbf{Th}(P, T_i, m') = \mathbf{Th}(P, T_i, m_i)$ and $m' \ne m_i$.
+\emph{Post-quantum single-function, multi-target collision resistance for distinct tweaks} (PQ-SM-DT-TCR) captures the (in)ability of an adversary to find collisions in $\mathbf{Th}$ among a large set of target message-hash pairs, contingent on each message being hashed with a distinct tweak \cite{xmsst} \cite{sphincs+}. The PQ-SM-DT-TCR security game is a two-stage game where an adversary first adaptively queries an oracle for $\mathbf{Th}(P, \cdot, \cdot)$ on a sequence of $p \le |\mathcal T|$ target message and tweak pairs $\{(T_i, M_i)\}_{i=1}^{p}$, with all $T_i$ distinct. During the first stage, the public parameter $P \in \mathcal P$ remains hidden from the adversary. After $p$ queries, the adversary receives $P$, and is challenged in the second stage to find a collision $(i, M')$ such that $\mathbf{Th}(P, T_i, M') = \mathbf{Th}(P, T_i, M_i)$ and $M' \ne M_i$.
 
-\emph{PQ-SM-DSPR} captures the (in)ability of an adversary to distinguish whether a given message and tweak pair have a second preimage in the domain of $\mathbf{Th}$, across a set of many target hashes. The security game is similar to that of \emph{PQ-SM-TCR}, except instead of being challenged to find a collision in the second stage, the adversary is challenged to find any query index $j$ among its $p$ target queries for which it can effectively predict whether $\mathbf{Th}(P, T_i, m_j)$ \emph{has} a second preimage, i.e. determine if there exists some $m' \ne m_j$ such that $\mathbf{Th}(P, T_j, m') = \mathbf{Th}(P, T_j, m_j)$ with better success than random chance.
+\emph{Post-quantum single-function, multi-target undetectability for distinct tweaks} (PQ-SM-DT-UD) captures the (in)ability of an adversary to distinguish an output of $\mathbf{Th}$ from truly random bits. The PQ-SM-DT-UD security game gives the adversary access to an oracle which outputs either an evaluation of $\mathbf{Th}$ on a random value or a purely random value, predicated on an honest coin flip $b \in \{0, 1\}$. The adversary can query this oracle up to $p$ times, and wins if he can distinguish the outputs of $\mathbf{Th}$ from the truly random outputs, with better than random luck.
 
-Hypertree pruning introduces a new factor to analyze against these security notions - namely the inert surrogate hashes which we use in place of valid OTS key hashes and merkle nodes.
+ % \emph{Post-quantum single-function, multi-target decisional second-preimage resistance for distinct tweaks} (PQ-SM-DT-DSPR) captures the (in)ability of an adversary to distinguish whether a message and tweak pair hash to a value which has a second preimage in the domain of $\mathbf{Th}$, across a set of many target hashes. The security game is similar to that of PQ-SM-DT-TCR, except instead of being challenged to find a collision in the second stage, the adversary is challenged to find any query index $j$ among its $p$ target queries for which it can effectively predict whether $\mathbf{Th}(P, T_i, M_j)$ \emph{has} a second preimage, i.e. determine if there exists some $M' \ne M_j$ such that $\mathbf{Th}(P, T_j, M') = \mathbf{Th}(P, T_j, M_j)$ with better success than random chance.
+
+\emph{Post-quantum single-function, multi-target preimage resistance for distinct tweaks} (PQ-SM-DT-PRE) captures the (in)ability of an adversary to invert the hash function $\mathbf{Th}$. In the PQ-SM-DT-PRE security game, the adversary specifies $p \le |\mathcal T|$ distinct tweaks $\{T_1, T_2, ..., T_p\}$, and queries an oracle for evaluations $\{\mathbf{Th}(P, T_i, x_i)\}_{i=1}^p$ on unknown random preimages $\{x_1, x_2, ..., x_p\}$. The adversary is then given $P \in \mathcal P$ and challenged to produce a valid preimage $M$ and index $i$ such that $\mathbf{Th}(P, T_i, M) = \mathbf{Th}(P, T_i, x_i)$.
+
+\emph{Post-quantum interleaved target subset resilience} (PQ-ITSR) captures the (in)ability of an adversary to find a message that maps to a set of FORS preimages which the signer has previously revealed in her signatures. FORS is the few-time signature scheme used at the lowest level of the \sphincsplus hypertree - We refer readers to \cite{sphincs+} section 4.3 for a full description of FORS. Let $k$ be the number of FORS trees, and let $a$ be their height. The PQ-ITSR security game gives the adversary oracle access to the signer's randomizer-sampling subroutine, which the adversary can query for up to $q$ randomizers $\{R_1, R_2, ... R_q\}$} on messages $\{M_1, M_2, ... M_q\}$. With each query, the adversary also receives the evaluation of $\hmsg$ that maps each $(R_i, M_I)$ pair to a set of FORS indexes $\{(I, 1, J_1) ... (I, k, J_k)\}$ with $I \in [0, 2^h)$, $J_i \in [0, 2^a)$. After $q$ queries, the adversary is challenged to find a new randomizer and message pair $(R, M) \not \in \{(R_i, M_i)\}_{i=1}^q$ whose mapping (to a FORS index set) under $\hmsg$ is \emph{covered} by the union of all FORS index sets given by the oracle.
+
+For formal definitions of the above notions, we refer readers to \cite{sphincs+proof} section 2.1.
 
 \bigskip
 
-To argue security for hypertree pruning, it is necessary to assess whether surrogates can be exploited to break EUF-CMA security of \sphincsplus without breaking \emph{PQ-SM-TCR} or \emph{PQ-SM-DSPR} of $\mathbf{Th}$.
+Hypertree pruning introduces new factors to analyze against these security notions.
 
-We observe that \emph{PQ-SM-DSPR} is only needed in \sphincsplus for proving security of \wotsplus: The \sphincsplus security proof assumes \emph{PQ-SM-DSPR} only for a specific instance of $\mathbf{Th}$ used to iterate \wotsplus chains (see Theorem 17 of \cite{sphincs+}). The targets in a \emph{PQ-SM-DSPR} game are therefore the nodes of \wotsplus chains. These are not modified by hypertree pruning (except that some \wotsplus keys are wholly removed). The original security reduction for \wotsplus therefore stands unmolested by pruning.
+The inert surrogate hashes used in place of valid OTS key hashes and merkle nodes are the principal distinction between a pruning \sphincsplus signer and a standard \sphincsplus signer. To argue security for hypertree pruning with \sphincsplus, it is necessary to assess whether surrogates can be exploited to break EUF-CMA security of \sphincsplus without breaking PQ-SM-DT-TCR of $\mathbf{Th}$.
 
-\emph{PQ-SM-TCR} on the other hand is needed by \sphincsplus for all instances of $\mathbf{Th}$, because every node in the hypertree (including surrogates) are potential collision targets, and a successful attack on any target admits forgery. To prove hypertree pruning secure, we must therefore prove \sphincsplus reduces to \emph{PQ-SM-TCR} (and other assumptions) even with possibly many surrogates inserted into arbitrary locations in the hypertree.
+Furthermore, we must also assess if the grinding procedure needed for \sphincsplus signers to avoid routing through surrogates will affect PQ-ITSR security of the keyed hash function $\hmsg$.
 
-We hereafter assume $\mathbf{Th}$ to have the \emph{post-quantum, single-function, multi-target-collision resistance for distinct tweaks} (\emph{PQ-SM-TCR}) property as defined in page 3 of \cite{sphincs+}.
+We observe that other notions PQ-SM-DT-UD, PQ-SM-DT-PRE, and PQ-SM-DT-DSPR are only needed in \sphincsplus for security of the WOTS-TW subscheme, which fulfills the role of the one-time signature scheme in the hypertree. The modern \sphincsplus security proof of \cite{sphincs+proof} assumes PQ-SM-DT-UD, PQ-SM-DT-PRE and PQ-SM-DT-DSPR only for a specific instance of $\mathbf{Th}$ used to iterate WOTS-TW chains - See Theorem 17 of \cite{sphincs+} and Theorem 3 of \cite{sphincs+proof}. The challenges in these security games are the nodes of WOTS-TW chains. These are not modified by hypertree pruning except that some WOTS-TW keys are removed wholesale, which reduces the number of targets. The original security proof for WOTS-TW therefore stands unmolested by pruning.
+
+PQ-SM-DT-TCR on the other hand is needed by \sphincsplus for all instances of $\mathbf{Th}$, because every node in the hypertree (including surrogates) are potential collision targets, and a successful attack on any target admits forgery.
+
+As for PQ-ITSR: Pruning does not impact the inputs to $\hmsg$ directly, but it does reduce the space of viable FORS addresses that $\hmsg$ outputs can map into. Generic security against PQ-ITSR is therefore affected by pruning, and a new analysis is needed.
+
+To prove hypertree pruning secure, we must therefore prove \sphincsplus reduces to PQ-SM-DT-TCR and PQ-ITSR even with possibly many surrogates inserted into arbitrary locations in the hypertree, with a signer who grinds to avoid those surrogates.
+
+We hereafter assume $\mathbf{Th}$ to have the \emph{post-quantum, single-function, multi-target-collision resistance for distinct tweaks} (PQ-SM-DT-TCR) property as defined in \cite{sphincs+proof} (definition 2). We assume $\hmsg$ to have the \emph{post-quantum interleaved target subset resilience} (PQ-ITSR) property defined in section 4.1 of \cite{sphincs+}.
 
 \subsection{Collision-Finding}
 \label{s4:collision-finding}
 
 Thankfully, while a surrogate is a collision target, it is no easier of a target than any ordinary hash generated by the signer.
 
-\paragraph{Intuition.} Observe that for any bit string $l_i \in \{0, 1\}^n$ used as an OTS leaf hash or merkle node in \sphincsplus, a collision-finding adversary must find a valid preimage $x'$ and tweak $T_i$ which hashes to $l_i = \mathbf{Th}(P, T_i, x')$. This must hold for any $l_i$ at any tweak $T_i$, regardless of how $l_i$ was generated. The adversary must find such a collision with at most one target hash $l_i$ per tweak $T_i$.
+Observe that for any bit string $l \in \{0, 1\}^n$ used as an OTS leaf hash or merkle node in \sphincsplus, an EUF-CMA adversary against \sphincsplus whose forgery routes through $l$ must find a valid preimage $x$ and tweak $T \in \mathcal T$ which hashes to $l = \mathbf{Th}(P, T, x)$. This must hold for any $l$ at any tweak $T$, regardless of how $l$ was generated. The adversary must find such a preimage with at most one target hash $l$ per tweak $T$.
 
-Even if every hash target were chosen in a predictable manner, $l_1 = l_2 = l_3 = ... = \{0, 0, 0... \}$, the adversary gains no advantage in collision-finding compared to if every hash target were sampled randomly by the signer.
+If an adversary were to produce such an $x$ for an arbitrary hash $l$, this would constitute a successful preimage attack on the $\mathbf{Th}$ instance used by the verifier to recompute $l$ in the standard unpruned \sphincsplus scheme.
 
-As an example, consider an elementary surrogate-generation technique: Choose a static byte string $s$, such as a string of zero bytes, and use $s$ as a surrogate to replace pruned OTS leaves throughout a hypertree.
+% We will make use of this fact in our security proof, by reducing forgeries to preimage resistance (PQ-SM-DT-PRE) of $\mathbf{Th}$, which we note is a novel but conservative assumption for general $\mathbf{Th}$.
 
-An adversary attempting to forge signatures by finding collisions in this pruned hypertree succeeds only if they find a valid OTS key $x'$ \emph{and tweak} $T_i$ such that
+\subsection{ITSR}
+\label{s4:itsr}
 
-$$ \mathbf{Th}(P, T_i, x') = s $$
+To argue pruned \sphincsplus is secure against FTS forgery, we must analyze the success probabilities of generic attacks against interleaved target subset resilience of $\hmsg$ within a pruned keypair.
 
-The notable difference from the same attack on an unpruned hypertree is that if a static collision target $s$ is used in multiple nodes of the hypertree, the adversary may vary the tweak $T_i$ in their collision search without varying the target $s$.
+We begin by reviewing the relevant probabilities used in the \sphincsplus framework, and then examine how pruning affects these probabilities.
 
-This gives the adversary no additional advantage in finding collisions for the target $s$, no more so than varying the OTS key $x'$. Ultimately the adversary is searching for a collision with at most one target hash $l_i$ per tweak $T_i$ - It just so happens that a subset of those targets are identically $s$.
+\subsubsection{FTS Forgery}
+
+Let $P_{\text{forge}}(\gamma)$ be the probability the FTS scheme admits a forgery on a random message after exactly $\gamma$ honest signatures under the same key. For the FORS FTS subscheme used in \sphincsplus, with $k$ trees of height $a$, we have
+
+\begin{equation}
+P_{\text{forge}}(\gamma) = \left(1- \left(1-\frac{1}{2^a}\right)^\gamma \right)^k
+\end{equation}
+
+In \cite{sphincs+}, this probability for FORS is derived and written as $\text{DarkSide}_r^k$; See section 5, ``Generic attacks against ITSR". For other FTS schemes, this probability may vary.
+
+\subsubsection{FTS Leaf Selection}
+
+The chance that one of $x$ FTS leaves is selected for exactly $\gamma$ signatures after $q_s$ total queries is the binomial probability of $\gamma$ successes after $q_s$ trials with a per-trial success rate of $\frac{1}{x}$.
+
+\begin{equation}
+P_\text{select}(x, q_s, \gamma) = \binom{q_s}{\gamma} \left( 1 - \frac{1}{x} \right)^{q_s - \gamma} \left(\frac{1}{x}\right)^\gamma
+\end{equation}
+
+Note that in \sphincsplus, the number of FTS keys $x$ is typically a large integer ($x \gg 2^{16}$), so the $\left(\frac{1}{x}\right)^\gamma$ factor quickly diminishes the probability to near zero as $\gamma$ increases.
+
+\subsubsection{\sphincsplus Forgery}
+
+After $q_s$ signatures distributed randomly among $x$ FTS keys, the probability that a further randomly sampled FTS signature is covered by all previous signatures is the sum of $P_\text{forge}(\gamma) \cdot P_\text{select}(x, q_s, \gamma)$ ranging over all values of $\gamma \in \{1, 2, 3, ..., q_s\}$. We denote this as $P_\text{cover}$.
+
+
+\begin{equation}
+P_\text{cover}(x, q_s) = \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(x, q_s, \gamma)
+\end{equation}
+
+For \sphincsplus using FORS as the FTS subscheme, $P_\text{cover}$ expands to:
+
+\begin{equation}
+P_\text{cover}(x, q_s) = \sum_{\gamma=1}^{q_s} \overbrace{\left(1 - \left( 1 - \frac{1}{2^a} \right)^\gamma \right)^k}^{P_\text{forge}(\gamma)}\ \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{x} \right)^{q_s - \gamma} \left( \frac{1}{x}\right)^{\gamma}}^{P_\text{select}(x, q_s, \gamma)}
+\end{equation}
+
+where again $k$ is the number of FORS trees and $a$ is their height.
+
+The commonly referenced bit-security level against generic FORS forgery of a \sphincsplus key of height $h$ after $q_s$ signatures is exactly
+
+\begin{equation}
+  -\log_2(P_\text{cover}(2^h, q_s))
+\end{equation}
+
+bits.
+
+\subsubsection{Pruning Forgery}
+
+Let $\mathbf{PK}$ be a pruned \sphincsplus public key, whose bottom-layer has exactly $x$ OTS leaves, $p$ of which are pruned. The signer has issued exactly $q_s$ signatures under $\mathbf{PK}$.
+
+Consider an adversary who samples a random output of $\hmsg$ by sampling an arbitrary randomizer (or message).
+
+\begin{equation}
+  \mathbf{R} \rand \{0, 1\}^n
+\end{equation}
+\begin{equation}
+  (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M)
+\end{equation}
+
+The probability that $\mathrm{idx}$ selects an unpruned FTS key is $\Pr_{y \leftarrow \mathbb Z_{x}}[y < (x - p)] = 1 - \frac{p}{x}$, as discussed in \secref{s3:grinding}. The probability that $\mathrm{MD}$ and $\mathrm{idx}$ are also covered by the previous $q_s$ signatures, and therefore constitute a useful forgery, is
+
+\begin{align}
+P_\text{cover}^\text{prune}(x, p, q_s) &= \left(1 - \frac{p}{x}\right) \cdot P_\text{cover}(x - p, q_s) \\
+&= \left(1 - \frac{p}{x}\right) \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{x - p} \right)^{q_s - \gamma} \left(\frac{1}{x - p}\right)^{\gamma}}^{P_\text{select}(x - p, q_s, \gamma)}
+\end{align}
+
+By setting $p = 0$, we may recover the definition of $P_\text{cover}$.
+
+By setting $p > 0$, we reduce the parameter $x$ passed to $P_\text{select}(x, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(x, p, q_s)$.
+
+This means to adequately protect against forgery when $p > 0$, we must balance the probability by reducing $q_s$ by some factor $z$ such that
+
+\begin{equation}
+P_\text{cover}^\text{prune} \left( x, p, z q_s \right) \approx P_\text{cover}(x, q_s)
+\end{equation}
+
+But how to determine $z$?
+
+\subsubsection{Approximating $P_\text{cover}$}
+
+We observe that if $x$ is large enough,\footnote{By empirical testing, $x > 256$ seems sufficient to ensure $P_\text{select}(x, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{x}\right)$ to within a negligible margin. TODO define this margin.} then $P_\text{select}(x, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{x}$.
+
+Let $P_\lambda : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\lambda = \frac{q_s}{x}$.
+
+\begin{align}
+  P_\lambda(\gamma) &= \frac{e^{-\lambda} \lambda^\gamma}{\gamma!} \\
+  &\approx P_\text{select}(x, q_s, \gamma)
+\end{align}
+
+In fact, if we scale $x$ and $q_s$ by a constant factor $v$, the approximation becomes exact in the limit.
+
+\begin{equation}
+  \lim_{v \to \infty} P_\text{select}(v x, v q_s, \gamma) = P_\lambda(\gamma)
+\end{equation}
+
+This means $P_\text{select}(x, q_s, \gamma)$ can be approximated by any sufficiently dispersed binomial PMF which also approaches $P_\lambda(\gamma)$ in the limit.
+
+Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{x}(\gamma) = P_\frac{vq_s}{vx}(\gamma)$, by scaling the inputs $q_s$ and $x$ of $P_\text{select}$ by a factor $v$. Provided $vx$ remains large enough, this closely approximates $P_\lambda(\gamma)$ and $P_\text{select}(x, q_s, \gamma)$.
+
+\begin{equation}
+  P_\text{select}\left(x, q_s, \gamma \right) \approx P_\text{select}\left(v x, v q_s, \gamma\right) \approx P_\lambda(\gamma)
+\end{equation}
+
+$P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $x$ or $q_s$, so we can reconstruct a Poisson-ified approximation of $P_\text{cover}$:
+
+\begin{align}
+  P_\text{cover}(x, q_s)
+    &= \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(x, q_s, \gamma) \\
+    &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\lambda(\gamma) \\
+    &\approx P_\text{cover}(v x, v q_s)
+\end{align}
+
+Pruning $p$ out of $x$ bottom-layer OTS leaves reduces the number of unpruned leaves $x$ by a factor $v = 1 - \frac{p}{x}$, so we can approximate the standard (unpruned) \sphincsplus ITSR forgery probability $P_\text{cover}\left(x, q_s\right)$ very closely with $P_\text{cover}\left(v x, v q_s\right)$, again provided $vx$ remains large.
+
+Given $q_s \left(1 - \frac{p}{x} \right)$ signatures spread over $x - p = x \left( 1 - \frac{p}{x} \right)$ FTS keys, the mean FTS hit rate $\frac{q_s}{x}$ remains invariant, so the Poisson limit is preserved for any $p$.
+
+It remains to account for the additional grinding probability factor $1 - \frac{p}{x} = v$ in $P_\text{cover}^\text{prune}$. Since $v < 1$ when $p > 0$, we have
+
+\begin{align}
+  P_\text{cover}^\text{prune}\left(x, p, v q_s \right)
+  &= \left(1 - \frac{p}{x} \right) \cdot P_\text{cover}(x - p, v q_s) \\
+  &= v \cdot P_\text{cover}(v x, v q_s) \\
+  &< P_\text{cover}(v x, v q_s) \\
+  &\lesssim P_\text{cover}(x, q_s)
+\end{align}
+
+This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional balancing factor $w$ at play.
+
+\begin{align}
+  P_\text{cover}^\text{prune}\left(x, p, w v q_s \right)
+  &= v \cdot P_\text{cover}(v x, w v q_s) \\
+  &\approx v \cdot P_\text{cover}(x, w q_s) \\
+  &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{w \lambda}(\gamma)
+\end{align}
+
+Unfortunately we found no closed form solution for $w$, but it can be solved for empirically on a case-by-case basis, e.g. using Newton-Raphson. In empirical testing, $w$ often falls in the range $w \in [1, 10]$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets.
+
+Pruning implementors wishing to avoid the extra computation can safely set $w = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{x}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(x, p, v q_s \right) \lesssim P_\text{cover}(x, q_s)$ (i.e. more secure against forgery than unprned SPHINCS).
+
+\subsection{Security Reduction}
+
+Herein follows an elementary reduction to the security of \sphincsplus.
+
+Let $\mathbf{Th}$ be a tweaked hash function. \textcolor{red}{Assume $\mathbf{Th}$ is PQ-SM-DT-UD.}
+
+Let $\mathbf{PRF}$ be a pseudo-random function used to generate surrogates.
+
+Let $h$ be the height of the \sphincsplus hypertree.
+
+Let $(\mathbf{PK}$, $\mathbf{SK})$ be a standard \sphincsplus public and secret key pair (no pruning).
+
+Let $\mathcal S$ be the space of \sphincsplus signatures valid under $\mathbf{PK}$.
+
+For a message $M \in \{0, 1\}^*$, let $\mathcal S_M \subset \mathcal S$ denote the set of all possible signatures valid on $M$ under $\mathbf{PK}$.
+
+Let $\mathcal O_\mathbf{SK}: \{0, 1\}^* \to \mathcal S$ be a \emph{hedged} \sphincsplus signing oracle with full access to $\mathbf{SK}$. \textcolor{red}{In the \emph{hedged} signing mode of \sphincsplus, each signing call samples a randomizer $\mathbf R \rand \{0, 1\}^n$ uniformly at random. Since each $(\mathbf R, M)$ pair maps to exactly one valid signature in $\mathcal S_M$, then the outputs of the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M)$ are equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M}$.}
+
+Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves.
+
+Let $\mathcal A$ be a EUF-CMA adversary against SPHINCS$^+_p$. $\mathcal A$ is given oracle access to a pruned SPHINCS$^+_p$ signer, making at most $q_s'$ queries to this oracle, and receives signatures on messages $\{M_1, M_2, ... M_{q_s'}\}$. $\mathcal A$ then runs for time $T$, after which it either outputs a valid \sphincsplus forgery $\mathsf{SIG} \in \mathcal S$ on a new message $M' \not \in \{M_1, M_2, ... M_{q_s'}\}$ with probability $\epsilon$, or else aborts.
+
+Let $\mathsf{SIG}[0:n]$ denote slicing the leading $n$-bit randomizer $\mathbf{R} \in \{0, 1\}^n$ from a signature $\mathsf{SIG} \in \mathcal S$.
+
+% Let $f_\mathbf{PK}: \mathcal S \times \{0, 1\}^* \to Z_{2^h}$ be the function which returns the FTS address a given signature uses when validated on a given message under $\mathbf{PK}$, i.e. taking only the $\mathrm{idx}$ output of $\hmsg$.
 
 \bigskip
 
-To
+We now show how to use $\mathcal A$ to construct an EUF-CMA adversary for standard (unpruned) \sphincsplus which also runs in time $T$ and succeeds with probability $\epsilon$.
 
-% To demonstrate this fact, we show that a hypertree containing surrogates does not offer any advantage to a collision-finding adversary compared to a hypertree built from real OTS keys chosen at random.
+\begin{itemize}
+  \item Select a set of bottom-layer indexes $\theta \in \mathbb Z_{2^h}^p$, such that $\theta_i \ne \theta_j$ for all $i \ne j$ (all $\theta_i$ distinct). These indexes are marked as ``pruned". We stress these leaves are not actually pruned in the keypair $(\mathbf{PK}$, $\mathbf{SK})$; Rather they are \emph{labeled} as pruned while still retaining full \sphincsplus signing utility.
+  \item Run $\mathcal A$ against $\mathbf{PK}$.
+  \item For the $i$-th signing query from $\mathcal A$, loop:
+  \begin{itemize}
+    \item Receive message $M_i \in \{0, 1\}^*$.
+    \item Query $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M_i)$.
+    \item $(\cdot, \mathrm{idx}) = \hmsg(\mathsf{SIG}[0:n], \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M_i)$
+    \item If $\mathrm{idx} \not \in \theta$, reply $\mathsf{SIG}$ to $\mathcal A$ and break. Otherwise continue.
+  \end{itemize}
+  \item $\mathcal A$ runs for time $T$ and outputs a forgery over $\mathbf{PK}$ with probability $\epsilon$.
+\end{itemize}
 
+We answer each of the adversary's signing queries by rejection sampling the outputs of $\mathcal O_\mathbf{SK}$ until it signs with one of the leaves which have \emph{not} been marked as ``pruned", i.e. until the signature selects an $\mathrm{idx} \not \in \theta$.
 
-% \begin{theorem}
-% Let $\mathcal A$ be an adversary that can find an OTS key hash collision in any honestly-constructed hypertree built from a tweakable hash function $\mathbf{Th}$. Then $\mathcal A$ can break the at least one of the \emph{PQ-SM-TCR} or \emph{PQ-SM-DSPR} properties of $\mathbf{Th}$.
-% \end{theorem}
+% For a message $M_i$ chosen by the attacker, let $\mathcal S_{M_i} \subset \mathcal S$ denote the set of all possible signatures valid on $M_i$ under $\mathbf{PK}$. We assume invoking the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M_i)$ is equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M_i}$.
 
-% Note this theorem is general for any honestly-constructed hypertree, which includes both standard and pruned hypertrees.
+\textcolor{red}{Given the PQ-ITSR assumption on $\hmsg$, a random signature $\mathsf{SIG} \rand \mathcal S_{M_i}$ lands on a given FTS address with probability $\frac{1}{2^h}$.}
 
-% \begin{proof}
-% Let $P \in \mathcal P$ be the public parameter sampled randomly by the signer. Let $\{l_1, l_2, l_3 ...\}$ be the set of all OTS leaf hashes in a hypertree, with corresponding tweaks $\{T_1, T_2, T_3 ...\}$. Each $l_i$ is generated by an honest signer using \emph{at most} one call to $\mathbf{Th}(P, T_i, x_i)$ for an OTS key $x_i$, or else $l_i$ is chosen arbitrarily by the signer (a surrogate).
+Given that $|\theta| = p$, for each message $M_i$ adaptively chosen by the attacker, we thus have
 
-% The adversary $\mathcal A$ queries the signer to receive the public parameter $P$ and a full copy of the OTS leaves $\{l_1, l_2, l_3 ...\}$. The tweaks $\{T_1, T_2, T_3 ...\}$ are assumed to be public constants already known to $\mathcal A$.
+\begin{align}
+  \Pr[\mathsf{IsPruned}(\mathsf{SIG}, \theta) = 1; \mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M_i)] &= \\
+  \Pr[\mathsf{IsPruned}(\mathsf{SIG}, \theta) = 1; \mathsf{SIG} \rand \mathcal S_{M_i}] &= \frac{p}{2^h} \\
+  \Pr[\mathsf{IsPruned}(\mathsf{SIG}, \theta) = 0; \mathsf{SIG} \rand \mathcal S_{M_i}] &= 1 - \frac{p}{2^h}
+\end{align}
 
-% Run $\mathcal A$ until it outputs a valid OTS key $x'$ such that
+The total expected number of queries to $\mathcal O_\mathbf{SK}$ is therefore
 
-% $$ \mathbf{Th}(P, T_i, x') = l_i $$
+\begin{equation}
+E[\mathcal O_\mathbf{SK}\ \text{queries}] = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}
+\end{equation}
 
-% for any $i$. Two possibilites arise. Either:
+Due to the PQ-SM-DT-UD assumption on $\mathbf{Th}$, the adversary cannot distinguish whether the key they are attacking is a standard \sphincsplus key, or a pruned one.
 
-% \begin{enumerate}
-%   \item $l_i$ was generated using the hash of a valid OTS key $x_i$.
-%   \item $l_i$ was not generated using $\mathbf{Th}$ (a surrogate).
-% \end{enumerate}
+We thus find that any adversary $\mathcal A$ capable of producing a forgery on a pruned \sphincsplus instance after querying $q_s'$ signatures is also capable of producing a forgery on an unpruned \sphincsplus instance after querying $q_s = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}$ \textcolor{red}{hedged} signatures from the unpruned signer.
 
-% In the first case, we immediately have
-% $$ l_i = \mathbf{Th}(P, T_i, x_i) = \mathbf{Th}(P, T_i, x') $$
-% implying a break in the \emph{PQ-SM-TCR} property of $\mathbf{Th}$.
+We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same generic security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
 
-% \medskip
+That deterministic signing cannot be broken using this reduction seems only to be an artifact of the simplistic approach we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the actual $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
 
-% In the second case, $l_i$ is an arbitrary byte string chosen by the signer, and so $\mathcal A$ has broken the \emph{PQ-SM-DSPR} property of $\mathbf{Th}$ by finding a preimage $x'$.
-
-% % TODO: maybe this is just second-preimage resistance and preimage resistance, not collision resistance?
-% % TODO: also show merkle nodes can safely be replaced with surrogates?
-
-% \end{proof}
-
-
-\subsection{Signature Budget}
-
-Hypertree-based signature schemes are parameterized to target a prescribed limit on the number of signing queries which the signer can safely answer. As defined in \secref{s1:definitions}, we refer to this as the \emph{signature budget} of a keypair.
-
-By removing some of the leaves of the bottom layer, we have reduced the number of leaves capable of signing messages, and this \emph{must} affect the signature budget, or else if all other parameters of the scheme remained equal the resulting pruned key would be weakened before its signature budget is exceeded.
-
-\subsubsection{\xmssmt}
-
-In the case of \xmssmt, pruning $p$ bottom-layer leaves removes $p$ OTS keys which would otherwise be capable of signing one message each. The signer must take care to avoid unusable pruned leaf keys when signing, but the \xmssmt signer has full control of which bottom-layer leaf is used for any given signature, and so they can easily skip over any pruned leaves when incrementing their stateful counter, leaving $2^h - p$ perfectly usable OTS keys.
-
-This gives us a straightforward way to argue security.
-
-\begin{theorem}[\xmssmt Pruning Security]
-\xmssmt with hypertree height $h$ and with $p$ bottom-layer leaves pruned is EU-CMA-secure if a key issues no more than $2^h - p$ signatures.
-\end{theorem}
-
-% TODO proof
-
-\subsubsection{SPHINCS}
-
-For schemes derived from SPHINCS the security argument must be more subtle.
-
-The primary generic attack of note against pruned SPHINCS is a forgery against the FTS subscheme. The \sphincsplus signer is stateless, and picks FTS leaves pseudorandomly. Ordinarily the scheme is parameterized such that after $q_s$ signing queries, each FTS leaf is expected to be used only a few times, such that any adversary successfully attacking an FTS key is expected to invoke a large number $q_h = 2^\lambda$ hash queries, for a given security parameter $\lambda$.
-
-To argue pruned \sphincsplus is secure against FTS forgery, we take a generic approach by reducing the FTS-forgery security of pruned \sphincsplus to that of a \sphincsplus instance with a larger signing query limit.
-
-\begin{assumption}[FTS Security Determinism]
-\label{assumption:fts}
-  Let the FTS scheme's security against forgery be determined entirely by its parameters and the number of signatures issued per key.
-\end{assumption}
-
-This is the case for FORS and other hash-based FTS schemes. % TODO proof?
-
-\begin{theorem}[\sphincsplus Pruning Security]
-Let $\mathcal A$ be an adversary for a \sphincsplus instance with $2^h$ FTS leaves, which invokes $q_s$ signing queries and $q_h$ hash queries to forge an FTS signature. Then $\mathcal A$ must invoke at least $q_h$ hash queries to forge an FTS signature on a \sphincsplus instance with $2^h - p$ FTS leaves after invoking $q_s' = q_s \cdot \frac{2^h - p}{2^h}$ signing queries.
-\end{theorem}
-
-\begin{proof}
-In general, in a set $S$ of cardinality $m$, the probability of randomly selecting any element in $S$ is clearly $\frac{1}{m}$. After $q_s$ independent random selections, we expect each element to be selected $\frac{q_s}{m}$ times.
-
-Therefore:
-
-\begin{enumerate}
-  \item In a \sphincsplus hypertree with $2^h$ FTS leaves, the probability of randomly selecting and using any one FTS key is $\frac{1}{2^h}$. After $q_s$ independent random selections, we expect each FTS key to be used $\frac{q_s}{2^h}$ times.
-  \item In a \sphincsplus hypertree with $2^h - p$ FTS leaves, the probability of randomly selecting and using any one FTS key is $\frac{1}{2^h - p}$. After $q_s' = q_s \cdot \frac{2^h - p}{2^h}$ independent random selections, we expect each FTS key to be used $\frac{q_s'}{2^h - p}$ times.
-\end{enumerate}
-
-Simplifying, we find the expected number of selections per FTS leaf in the hypertree is identical in both cases:
-
-\begin{align*}
-  \frac{q_s'}{2^h - p} &= \frac{2^h - p}{2^h} \cdot \frac{q_s}{2^h - p} \\
-                       &= \frac{q_s}{2^h}
-\end{align*}
-
-Because the expected signing usage per FTS leaf is the same in both cases, and because \hyperref[assumption:fts]{Assumption \ref{assumption:fts}} asserts FTS security is determined by signature count, then $\mathcal A$ must expend on average the same number of hash queries when attacking the FTS leaves in either hypertree (1) or (2).
-
-\end{proof}
-
-This theorem captures the fact that pruning $p$ FTS leaves from a \sphincsplus gives no forgery advantage to an adversary, \textbf{provided the signer reduces their signature budget} to $q_s' = q_s \cdot \frac{2^h - p}{2^h}$. The FTS leaves of a pruned key are thus as secure against forgery after $q_s'$ signatures as the FTS leaves of a full unpruned key after $q_s$ signatures.
 
 \subsection{Signer Compatibility}
 
-Hypertree pruning comes at a cost to signer compatibility. Two signer implementations may import the same secret key, but if one uses hypertree pruning and the other does not, then both may generate different public keys and will create incompatible signatures. In other words, because hypertree pruning modifies the key-generation and signing algorithms, it is incompatible with unpruned signer implementations.
+Hypertree pruning comes at a cost to signer compatibility. Two signer implementations may import the same secret key, but if one uses hypertree pruning and the other does not, then both may generate different public keys and will create incompatible signatures. In other words, because hypertree pruning modifies the key-generation and signing algorithms, it is incompatible with standard signer implementations.
 
 This incompatibility may seem obvious, but it is important because it leads to a security issue.
 
-Consider two SPHINCS or \xmssmt signers who use the same secret key: One uses hypertree pruning and one who does not. We call these the \emph{pruning signer} and the \emph{standard signer} respectively. Assume the pruning signer prunes at least one XMSS layer \emph{other} than the root XMSS tree. Then those pruned XMSS trees will have different root hashes than those of the standard signer, because the pruning signer will replace some of the valid OTS keys (used by the standard signer) with surrogates. If both signers then create signatures which certify such an XMSS tree, then \textbf{the signers will accidentally reuse the same OTS key to certify distinct XMSS roots}. This admits forgeries and breaks the security of the entire scheme.
+Consider two SPHINCS or \xmssmt signers who use the same secret key: One uses hypertree pruning and one who does not. We call these the \emph{pruning signer} and the \emph{standard signer} respectively. Assume the pruning signer prunes at least one XMSS layer \emph{other} than the root XMSS tree. Then those pruned XMSS trees will have different root hashes than those of the standard signer, because the pruning signer will replace some of the valid OTS keys (used by the standard signer) with surrogates. If both signers then create signatures which route through such an XMSS tree, then \textbf{the signers will accidentally reuse the same OTS key to certify distinct XMSS roots}. This admits forgeries and breaks the security of the entire scheme.
 
 The same problem can occur if a keypair is reused with different pruning strategies, or with different surrogate-generation techniques.
 
 \subsubsection{Mitigations}
 
-To avoid inappropriate key reuse across pruning strategies, signers must encode the exact pruning strategy and surrogate-generation techniques used, and attach this as metadata to the secret key. When importing a secret key, a signer must parse this metadata and fail with an error if the imported key's pruning strategy is unknown or unsupported.
+To avoid inappropriate key reuse across pruning strategies, signers may encode the exact pruning strategy and surrogate-generation techniques used, and attach this as metadata to the secret key. When importing a secret key, a signer must parse this metadata and fail with an error if the imported key's pruning strategy is unknown or unsupported.
 
-If an application derives secret keys pseudorandomly from a higher-level seed value, then the derivation process may be adjusted to scope the derived keypairs to specific pruning strategies. This keeps pruned keys completely isolated from keys with different pruning strategies or surrogate-generation techniques.
+For additional redundancy, a signer can mix the pruning strategy metadata as bytes into $\mathbf{PRF}$ inputs, causing the pruning signer to generate sets of WOTS-TW and FORS secret keys which are uniquely scoped to that pruning strategy.
+
+If an application derives \sphincsplus secret keys deterministically from a seed value, then the derivation process may be adjusted to scope the derived keypairs to specific pruning strategies. This keeps pruned keys completely isolated from keys with different pruning strategies or surrogate-generation techniques.
