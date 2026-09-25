@@ -17,6 +17,6 @@ Furthermore, hash-based threshold signature schemes such as PRAWNS \cite{prawns}
 
 In this work we introduce a novel speed/security trade-off technique called \emph{hypertree pruning}.
 
-Hypertree pruning modifies the SPHINCS signing and key-generation algorithms by replacing selected OTS keypairs with cheap cryptographically-inert hashes called \emph{surrogates}. FTS leaf keys below the surrogates are strategically avoided during signing to avoid failures. This accelerates signing and key-generation performance without affecting compatibility with verifiers. In fact, under many circumstances, verifiers may not even be able to tell the difference between a signer who uses hypertree pruning and one who does not.
+Hypertree pruning modifies the SPHINCS signing and key-generation algorithms by replacing selected OTS keypairs with cheap cryptographically-inert hashes called \emph{surrogates}. FTS leaf keys below the surrogates are strategically avoided during signing to avoid failures. This accelerates signing and key-generation performance without affecting compatibility with verifiers. In fact, under limited circumstances, verifiers may not even be able to tell the difference between a signer who uses hypertree pruning and one who does not.
 
 Hypertree pruning also allows threshold constructions like PRAWNS to be extended to work with hypertrees of otherwise prohibitive size.
