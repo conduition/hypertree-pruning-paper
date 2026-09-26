@@ -1,2 +1,427 @@
-\section{Application in Practice}
+\section{Applications}
 \label{sec:6}
+
+In this section, we visualize the balanced pruning cost function $C_{S^\text{bal}}(x)$ and examine its implications when applying balanced pruning to real-world \sphincsplus parameter sets. Our aim is to assess the real-world efficacy of hypertree pruning, and determine which parameter sets, if any, are suitable candidates for pruning.
+
+\subsection{Parameter Sets}
+
+We begin by surveying some well-known \sphincsplus parameter sets.
+
+\medskip
+
+{
+\setlength{\tabcolsep}{1em}%
+\renewcommand{\arraystretch}{2}%
+\begin{tabular}{l|c|c|c|c|c}
+  Parameter Set & $h'$ & $d$ & $w$ & $\ell$ & $q_s$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-128s} \\
+      \textsf{SLH-DSA-SHAKE-128s} \\
+      \textsf{SLH-DSA-SHA2-192s} \\
+      \textsf{SLH-DSA-SHAKE-192s}
+    } & 9 & 7 & 16 & 35 & $2^{64}$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-128f} \\
+      \textsf{SLH-DSA-SHAKE-128f} \\
+      \textsf{SLH-DSA-SHA2-192f} \\
+      \textsf{SLH-DSA-SHAKE-192f}
+    } & 3 & 22 & 16 & 35 & $2^{64}$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-256s} \\
+      \textsf{SLH-DSA-SHAKE-256s}
+    } & 8 & 8 & 16 & 35 & $2^{64}$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-256f} \\
+      \textsf{SLH-DSA-SHAKE-256f}
+    } & 4 & 17 & 16 & 35 & $2^{64}$ \\
+  \hline \textsf{SHRINCS} Stateless & 9 & 5 & 16 & 35 & $2^{40}$ \\
+  \hline \makecell{
+    \textsf{rls128gp1}
+    \textsf{rls128gp2} \\
+    \textsf{rls128gp11}
+    \textsf{rls128gp13} \\
+    \textsf{rls128gp14}
+    \textsf{rls128gp15} \\
+  } & 15 & 3 & 256 & 18 & $2^{30}$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-128-24} \\
+      \textsf{SLH-DSA-SHAKE-128-24}
+    } & 22 & 1 & 4 & 68 & $2^{24}$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-192-24} \\
+      \textsf{SLH-DSA-SHAKE-192-24}
+    } & 21 & 1 & 8 & 67 & $2^{24}$ \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-256-24} \\
+      \textsf{SLH-DSA-SHAKE-256-24}
+    } & 21 & 1 & 4 & 133 & $2^{24}$ \\
+  \hline
+    \makecell[l]{
+      SPHINCS$^-$ C7
+    } & 12 & 2 & 8 & 43 & $2^{24}$ \\
+  \hline
+    \makecell[l]{
+      SPHINCS$^-$ C13
+    } & 11 & 2 & 8 & 43 & $2^{22}$ \\
+  \hline
+    \makecell[l]{
+      SPHINCS$^-$ C11
+    } & 8 & 2 & 8 & 43 & $2^{14}$ \\
+\end{tabular}}
+
+\medskip
+
+The SLH-DSA parameter sets are defined in \cite{fips205} and \cite{sp_800_230}.
+
+The ``SHRINCS Stateless" parameter set is defined in \cite{shrincs}.
+
+The RLS parameter sets are defined in \cite{rls}.
+
+The SPHINCS$^-$ parameter sets are defined in \cite{sphincsminus}
+
+Additional parameter sets not surveyed here can be found in \cite{smaller_sphincs} and \cite{note_on_sphincs_params}.
+
+\medskip
+
+\subsection{Visualizations}
+
+In this section, we graph the signing cost function $C_{S^\text{bal}}$ derived in \secref{s5:cost-analysis} for balanced pruning when applied to the well-known \sphincsplus parameter sets listed above.
+
+\[
+  \boxed{
+    C_{S^\text{bal}}(x) = w \ell d \cdot 2^{h'} (1-x) + (1-x)^{-d}
+  }
+\]
+
+TODO: graphs for signature budgets should also account for hidden grinding factor $u$.
+
+\subsubsection{SLH-DSA}
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = SLH-DSA Balanced Pruning - Signing Cost,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {\(C_{S^\text{bal}}(x)\)},
+    legend pos = north west,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 3000000,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+      % ht_cost(\h,\d,\w,\l)=\w * \l * \d * 2^(\h);
+      % x_infl(\h,\d,\w,\l)=1 - (\d / ht_cost(\h,\d,\v,\l))^(1/(\d + 1));
+    },
+]
+\addplot [
+    domain=0:0.9,
+    samples=100,
+    color=red,
+]
+{csbal(x, 9, 7, 16, 35)};
+\addlegendentry{128s/192s}
+
+\addplot [
+    domain=0:0.5,
+    samples=100,
+    color=green,
+]
+{csbal(x, 3, 22, 16, 35)};
+\addlegendentry{128f/192f}
+
+\addplot [
+    domain=0:0.88,
+    samples=100,
+    color=blue,
+]
+{csbal(x, 8, 8, 16, 35)};
+\addlegendentry{256s}
+
+\addplot [
+    domain=0:0.6,
+    samples=100,
+    color=black,
+]
+{csbal(x, 4, 17, 16, 35)};
+\addlegendentry{256f}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  % point meta = explicit symbolic,
+  nodes near coords,
+  every node near coord/.style={
+      anchor=south,
+      font=\tiny,
+      yshift=3pt
+  }
+] coordinates {
+  (0.792117, 476832)
+  (0.306177, 71492)
+  (0.732660, 344932)
+  (0.396847, 97276)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = SLH-DSA Balanced Pruning - Signature Budget,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {$\log_2 \left( q_s' = q_s (1 - x)^d \right)$},
+    legend pos = south west,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 64,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      new_q(\x,\qs,\d)= log2(\qs * (1 - \x)^(\d));
+    },
+]
+\addplot [
+    domain=0:1,
+    samples=200,
+    color=red,
+]
+{new_q(x, 2^64, 7)};
+\addlegendentry{128s/192s}
+
+\addplot [
+    domain=0:1,
+    samples=200,
+    color=green,
+]
+{new_q(x, 2^64, 22)};
+\addlegendentry{128f/192f}
+
+\addplot [
+    domain=0:1,
+    samples=200,
+    color=blue,
+]
+{new_q(x, 2^64, 8)};
+\addlegendentry{256s}
+
+\addplot [
+    domain=0:1,
+    samples=200,
+    color=black,
+]
+{new_q(x, 2^64, 17)};
+\addlegendentry{256f}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  nodes near coords,
+  every node near coord/.style={
+      anchor=north east,
+      font=\scriptsize,
+  }
+] coordinates {
+  (0.792117, 48.14)
+  (0.306177, 52.4)
+  (0.732660, 48.77)
+  (0.396847, 51.6)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+The 128-bit and 192-bit SLH-DSA parameter sets differ in FORS parameters, but their hypertree parameters are identical. As a result, the relative effect of hypertree pruning on their performance and security is largely the same across both parameter sets. We have grouped such equivalent pruning performance curves together for 128-bit and 192-bit parameter sets.
+
+The inflection points of the ``short" parameter sets appears around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
+
+The inflection points of the ``fast" parameter sets occurs much earlier than the ``short" parameter sets. As we will see with other examples, this phenomenon occurs because \sphincsplus parameter sets with a small layer count $d$ turn out to be much more friendly to high pruning rates.
+
+In no parameter sets is this more apparent than in the NIST additional parameter sets proposed in SP 800-230 \cite{sp_800_230}, for which $d = 1$.
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = SP 800-230 Balanced Pruning - Signing Cost,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {\(C_{S^\text{bal}}(x)\)},
+    legend pos = north east,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 1200000000,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+    },
+]
+\addplot [
+    domain=0:1,
+    samples=100,
+    color=red,
+]
+{csbal(x, 22, 1, 4, 68)};
+\addlegendentry{128-24}
+
+\addplot [
+    domain=0:1,
+    samples=100,
+    color=blue,
+]
+{csbal(x, 21, 1, 8, 67)};
+\addlegendentry{192-24}
+
+\addplot [
+    domain=0:1,
+    samples=100,
+    color=green,
+]
+{csbal(x, 21, 1, 4, 133)};
+\addlegendentry{256-24}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  point meta = explicit symbolic,
+  nodes near coords
+] coordinates {
+  (0.999970, 67552)
+  (0.999970, 67054)
+  (0.999970, 66803)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+The linear nature of the performance curves for these parameter sets indicate they support hypertree pruning of almost any degree, and with linear loss in signing budget.
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = SP 800-230 Balanced Pruning - Signature Budget,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {$\log_2 \left( q_s' = q_s (1 - x)^d \right)$},
+    legend pos = south west,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 24,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      new_q(\x,\qs,\d)= log2(\qs * (1 - \x)^(\d));
+    },
+]
+\addplot [
+    domain=0:1,
+    samples=300,
+    color=red,
+]
+{new_q(x, 2^24, 1)};
+\addlegendentry{128-24/192-24/256-24}
+\end{axis}
+\end{tikzpicture}
+
+
+
+\subsubsection{\textsf{SHRINCS}}
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = \textsf{SHRINCS} Balanced Pruning - Signing Cost,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {\(C_{S^\text{bal}}(x)\)},
+    legend pos = north west,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 2000000,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+    },
+]
+\addplot [
+    domain=0:0.95,
+    samples=300,
+    color=red,
+]
+{csbal(x, 9, 5, 16, 35)};
+\addlegendentry{\textsf{SHRINCS} Stateless}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  % point meta = explicit symbolic,
+  nodes near coords,
+  every node near coord/.style={
+      anchor=south,
+      font=\tiny,
+      yshift=3pt
+  }
+] coordinates {
+  (0.876853, 211852)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = \textsf{SHRINCS} Balanced Pruning - Signature Budget,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {$\log_2 \left( q_s' = q_s (1 - x)^d \right)$},
+    legend pos = north east,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 40,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      new_q(\x,\qs,\d)= log2(\qs * (1 - \x)^(\d));
+    },
+]
+\addplot [
+    domain=0:1,
+    samples=200,
+    color=red,
+]
+{new_q(x, 2^40, 5)};
+\addlegendentry{\textsf{SHRINCS} Stateless}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  nodes near coords,
+  every node near coord/.style={
+      anchor=north east,
+      font=\scriptsize,
+  }
+] coordinates {
+  (0.876853, 24.89)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
