@@ -205,18 +205,18 @@ It remains to account for the additional grinding probability factor $1 - \frac{
   &\lesssim P_\text{cover}(x, q_s)
 \end{align}
 
-This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional balancing factor $w$ at play.
+This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional balancing factor $u$ at play.
 
 \begin{align}
-  P_\text{cover}^\text{prune}\left(x, p, w v q_s \right)
-  &= v \cdot P_\text{cover}(v x, w v q_s) \\
-  &\approx v \cdot P_\text{cover}(x, w q_s) \\
-  &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{w \lambda}(\gamma)
+  P_\text{cover}^\text{prune}\left(x, p, u v q_s \right)
+  &= v \cdot P_\text{cover}(v x, u v q_s) \\
+  &\approx v \cdot P_\text{cover}(x, u q_s) \\
+  &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \lambda}(\gamma)
 \end{align}
 
-Unfortunately we found no closed form solution for $w$, but it can be solved for empirically on a case-by-case basis, e.g. using Newton-Raphson. In empirical testing, $w$ often falls in the range $w \in [1, 10]$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets.
+Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using Newton-Raphson. In empirical testing, $u$ often falls in the range $u \in [1, 10]$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets.
 
-Pruning implementors wishing to avoid the extra computation can safely set $w = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{x}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(x, p, v q_s \right) \lesssim P_\text{cover}(x, q_s)$ (i.e. more secure against forgery than unprned SPHINCS).
+Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{x}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(x, p, v q_s \right) \lesssim P_\text{cover}(x, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS).
 
 \subsection{Security Reduction}
 \label{s4:reduction}

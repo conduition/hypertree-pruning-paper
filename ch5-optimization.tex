@@ -24,10 +24,10 @@ This is why we should not pick and choose XMSS trees to prune more than others i
 
 Pruning XMSS trees consistently across each layer saves us from this tiresome complexity, and will enable us to more precisely quantify the security and performance effects of hypertree pruning.
 
-
 \subsection{Grinding Cost}
+\label{s5:grinding-cost}
 
-In \secref{sec:3}, we showed that any pruning strategy applied to a SPHINCS hypertree of height $h$ comes with an associated \emph{grinding cost}, which is the number of randomizer candidates the signer expects to sample before finding one which selects an unpruned FTS leaf.
+In \secref{s3:grinding}, we showed that any pruning strategy applied to a SPHINCS hypertree of height $h$ comes with an associated \emph{grinding cost}, which is the number of randomizer candidates the signer expects to sample before finding one which selects an unpruned FTS leaf.
 
 \begin{equation}
   E[\text{\# candidates}] = \frac{2^h}{2^h - p}
@@ -186,7 +186,7 @@ If we prune an OTS leaf from the 2nd-to-top layer, then this same reasoning can 
 
 We thus derive the only other necessary rule for signing-optimal pruning.
 
-\begin{pruning-rule}[child-root]
+\begin{pruning-rule}[Child Root]
 \label{s5:child-root}
   If the hypertree is not regular, then prune from the topmost layer of the largest regular child hypertree.
 \end{pruning-rule}
@@ -218,10 +218,10 @@ Key generation cost is the same as for root tree pruning: $x 2^{h'}$ OTS key-gen
   S^\text{bal}_k(x) = 2^{h'} (1 - x)
 \end{equation}
 
-Signing cost reduces linearly as a function of $x$, since every tree that a signer would generate is now only a fraction $x$ as expensive to generate.
+Signing cost reduces linearly as a function of $x$, since every tree that a signer would generate is now only a fraction $1 - x$ as expensive to generate.
 
 \begin{equation}
-  S^\text{bal}_s(x) = d \left( 2^{h'} (1 - x) \right)
+  S^\text{bal}_s(x) = d \cdot 2^{h'} (1 - x)
 \end{equation}
 
 The total number of bottom-layer leaves is $2^{dh'}$.
@@ -240,6 +240,7 @@ Simplifying, we find bottom-layer pruning impact scales with a factor $1 - (1 - 
 \end{align}
 
 \subsection{Cost Analysis}
+\label{s5:cost-analysis}
 
 Let $\omega$ be the expected number of hash function invocations per OTS key generation. The key-generation cost $K_S(x)$ of a pruning strategy $S$ is simply the total number of hash invocations needed to generate the root XMSS tree (key-generation).
 
@@ -247,7 +248,7 @@ Let $\omega$ be the expected number of hash function invocations per OTS key gen
 K_S(x) = S_k(x) \cdot \omega
 \end{equation}
 
-The signing cost $C_S(x)$ of a pruning strategy $S$ is the sum of the hashing cost of all OTS key generations plus the grinding cost $g(p)$.\footnote{Recall that for \sphincsplus we defined $g(p) = \frac{2^h}{2^h - p}$, while for \xmssmt we have $g(p) = 0$ because \xmssmt signers do not need to grind.}
+The signing cost $C_S(x)$ of a pruning strategy $S$ is the sum of the hashing cost of all OTS key generations plus the grinding cost $g(p)$, defined in \secref{s3:grinding} and \secref{s5:grinding-cost}. Recall that for \xmssmt we have $g(p) = 0$ because \xmssmt signers do not need to grind.
 
 \begin{equation}
 C_S(x) = S_s(x) \cdot \omega + g(S_p(x))
@@ -264,13 +265,13 @@ For balanced pruning of SPHINCS, we can expand and simplify the grinding cost te
     &= (1 - x)^{-d}
 \end{align}
 
-The grinding cost of balanced pruning turns out to be the inverse $d$-th power of the complement of the pruning rate. Intuitively, this makes sense: For each layer of the hypertree, the probability that a randomizer grinding candidate routes through a usable leaf is exactly $1-x$, so the overall probability of this happening $d$ consecutive times independently for a given candidate is $(1-x)^d$. The expected grinding cost is exactly the inverse of this probability.
+The grinding cost of balanced pruning turns out to be the inverse $d$-th power of the complement of the pruning rate. Intuitively, this makes sense: For each layer of the hypertree, the probability that a randomizer grinding candidate routes through a usable leaf of the XMSS tree is exactly $1-x$, so the overall probability of this happening $d$ consecutive times independently for a given candidate is $(1-x)^d$. The expected grinding cost is exactly the inverse of this probability.
 
 \bigskip
 
 In the case of \sphincsplus or \xmssmt which use Winternitz OTS (WOTS) \cite{merkle} as the one-time signature scheme, we can expand the signing cost term $S_s^\text{bal}(x) \cdot \omega$. For review, WOTS is parameterized by the chain length $w$, and chain count $\ell$. The total number of hashes a signer must execute for WOTS key generation is $\omega = w \ell + O(\ell)$. We approximate this as $\omega \approx w \ell$. % TODO: big O notation check
 
-Substituting everything into the cost function template, we have a precise signing cost for \sphincsplus with balanced hypertree pruning at rate $x$ of
+Substituting everything into the cost function template, we find a formula for the expected signing cost (in hash evaluations) of \sphincsplus with balanced hypertree pruning at rate $x$.
 
 \begin{equation}
   \boxed{
@@ -278,20 +279,106 @@ Substituting everything into the cost function template, we have a precise signi
   }
 \end{equation}
 
-hash evaluations.
+\medskip
 
-\bigskip
-
-For \xmssmt, the grinding cost term is zero, so we have a total signing cost of
+For \xmssmt, the grinding cost term is zero, so we have an expected signing cost of
 
 \begin{equation}
-  \boxed{
-    C_{S^\text{bal}}(x) = w \ell d \cdot 2^{h'} (1-x)
-  }
+  C_{S^\text{bal}}^\text{\xmssmt}(x) = w \ell d \cdot 2^{h'} (1-x)
 \end{equation}
 
 hash evaluations.\footnote{\textbf{Caveat}: This \xmssmt cost analysis covers only cache-free signers, who regenerate XMSS trees on every signing attempt. Pruning signers who use caching mechanisms such as \cite{xmssmt_caching} or \cite{bds} require a new cost analysis, which we leave as open work.}
 
-We observe that for \xmssmt, the signing cost is a linear function of $x$ with negative slope, so increasing the pruning parameter $x$ always decreases signing cost, up to the extreme as $x \to 1$  where the hypertree becomes unusable. Whereas for \sphincsplus, the signing cost term is this same linear function, while the additional grinding cost becomes hyperbolic as $x \to 1$: Beyond a parameter-set-dependent inflection point, the grinding cost term quickly dominates the signing cost term.
+\subsection{Signature Budget}
 
-In the following section, we visualize this cost function and examine its implications when applying balanced pruning to real-world \sphincsplus parameter sets.
+Recall in \secref{s4:itsr} we showed that reducing the number of usable bottom-layer FTS keys by a fraction $v < 1$ is secure provided we also update the signature budget $q_s' = u v q_s$, with $u \ge 1$.
+
+For a balanced pruning rate $0 \le x \le 1$, the number of unpruned bottom-layer leaves is
+
+$$
+\left(2^{h'} (1-x)\right)^d = 2^{dh'} (1-x)^d
+$$
+
+so the fraction $v$ of usable bottom-layer leaves relative to an unpruned scheme is
+
+\begin{equation}
+\boxed{v = \frac{2^{dh'} (1-x)^d}{2^{dh'}} = (1 - x)^d}
+\end{equation}
+
+Therefore, to retain the same FTS security level as the unpruned scheme with a balanced pruning rate $x$, a signer must reduce her signature budget to $q_s' = q_s \cdot u(1 - x)^d$ for some $u \ge 1$ which must either be fixed to $1$ or else computed empirically.
+
+\subsection{Inflection Points}
+
+We observe that for \xmssmt, the signing cost is a linear function of $x$ with negative slope, so increasing the pruning parameter $x$ always decreases signing cost, up to the extreme as $x \to 1$  where the hypertree becomes unusable. Whereas for \sphincsplus, the signing cost term is this same linear function, while the additional grinding cost goes hyperbolic as $x \to 1$. Beyond a parameter-set-dependent inflection point, the grinding cost term quickly dominates the signing cost term.
+
+The minimum of the cost function $C_{S^\text{bal}}$ demarcates this inflection point. At the minimum of $C_{S^\text{bal}}$ we acquire the best possible signing performance improvement which can be achieved with balanced hypertree pruning. Increasing the pruning rate beyond this point will only degrade performance, while also worsening security. We call this the \emph{balanced pruning inflection point}.
+
+\begin{definition}[Balanced pruning inflection point]
+  For a balanced pruning cost function $C_{S^\text{bal}}(x)$, the \emph{balanced pruning inflection point} is the point $(x, C_{S^\text{bal}}(x))$ at which $0 \le x \le 1$ and the first-order derivative $C_{S^\text{bal}}'(x) = 0$.
+\end{definition}
+
+For \xmssmt, the balanced pruning inflection point is reached at $C_{S^\text{bal}}(1 - \frac{1}{2^{h'}})$, i.e. all but one leaf pruned from every XMSS tree.
+
+For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution the maximum viable balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
+
+For convenience, let $c = w \ell d \cdot 2^{h'}$ be the hashing cost of unpruned hypertree signing. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$
+
+\begin{align}
+  C_{S^\text{bal}}(x) &= c (1-x) + (1-x)^{-d} \\
+  C_{S^\text{bal}}'(x)
+    &= \frac{\delta}{\delta x} \left[ c(1 - x) \right] + \frac{\delta}{\delta x} \left[ (1-x)^{-d} \right] \\
+    &= -c + \frac{\delta}{\delta x}\left[(1-x)^{-d}\right] \\
+    &= -c + d (1 - x)^{-d-1}
+\end{align}
+$$ \downarrow $$
+\begin{equation}
+  C_{S^\text{bal}}'(x) = d (1 - x)^{-d-1} - c
+\end{equation}
+
+% Applying the chain rule to find $\frac{\delta}{\delta x}[(1-x)^{-d}]$:
+
+% \begin{align}
+% f(x) = x^{-d} \quad & \rightarrow \quad f'(x) = -d x^{-d-1} \\
+% g(x) = 1 - x  \quad & \rightarrow \quad g'(x) = -1
+% \end{align}
+% \begin{align}
+%   (1-x)^{-d} &= f(g(x)) \\
+%   \frac{\delta}{\delta x}[(1-x)^{-d}]
+%     &= f'(g(x)) \cdot g'(x) \\
+%     &= - f'(1 - x) \\
+%     &= d (1 - x)^{-d-1}
+% \end{align}
+
+Let $x_\text{infl}$ denote the balanced pruning rate at which $C_{S^\text{bal}}'(x_\text{infl}) = 0$.
+
+We solve for $x_\text{infl}$ to find the inflection point.
+
+\begin{align}
+  d (1 - x_\text{infl})^{-d-1} - c &= 0 \\
+  d (1 - x_\text{infl})^{-d-1} &= c \\
+  (1 - x_\text{infl})^{-d-1} &= \frac{c}{d} \\
+  (1 - x_\text{infl})^{d+1} &= \frac{d}{c} \\
+  1 - x_\text{infl} &= \left( \frac{d}{c} \right)^{\frac{1}{d+1}}
+\end{align}
+
+\begin{equation}
+  \boxed{x_\text{infl} = 1 - \left( \frac{d}{c} \right)^{\frac{1}{d+1}}}
+\end{equation}
+
+With the additional shorthand that $1 - x_\text{infl} = \left( \frac{d}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the maximum viable balanced pruning rate:
+
+\begin{align}
+    C_{S^\text{bal}}\left( x_\text{infl} \right)
+      &= c (1-x_\text{infl}) + (1-x_\text{infl})^{-d} \\
+      &= c \left( \frac{d}{c} \right)^{\frac{1}{d+1}}
+        + \left( \frac{d}{c} \right)^{\frac{-d}{d+1}}
+\end{align}
+
+Substitute $c = w \ell d \cdot 2^{h'}$ for the fully expanded formula.
+
+\begin{equation}
+  \boxed{
+    C_{S^\text{bal}}\left( x_\text{infl} \right) = w \ell d \cdot 2^{h'} \left( \frac{d}{w \ell d \cdot 2^{h'}} \right)^{\frac{1}{d+1}}
+      + \left( \frac{d}{w \ell d \cdot 2^{h'}} \right)^{\frac{-d}{d+1}}
+    }
+\end{equation}
