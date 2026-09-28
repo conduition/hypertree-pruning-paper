@@ -77,10 +77,10 @@ With a hypertree of height $h$, we find that
 S_k^\text{root}(x) = 2^{h'} (1 - x )
 \end{equation}
 \begin{equation}
-S_s^\text{root}(x) = (d - 1) \cdot 2^{h'} + \lceil x \cdot 2^{h'} \rceil
+S_s^\text{root}(x) = (d - 1) \cdot 2^{h'} + x \cdot 2^{h'}
 \end{equation}
 \begin{equation}
-S_p^\text{root}(x) = x 2^h
+S_p^\text{root}(x) = x \cdot 2^h
 \end{equation}
 
 \begin{definition}[Optimal Signing]
@@ -119,7 +119,7 @@ Let $S^i$ denote the pruning strategy which uniformly prunes layer $i$ of a hype
 \begin{proof}
 This fact follows naturally from the property that a hypertree signer must generate at least one OTS key for each layer when signing. Regardless of which layer is pruned, the signer saves exactly one OTS key generation during signing, or else the last OTS leaf in the layer is pruned and the hypertree is unusable.
 
-Let $d$ be the number of layers in an even hypertree. Let $\{m_1, m_2, ... m_d\}$ denote the quantities of unpruned OTS leaves per XMSS tree in the respective layers of the hypertree: Every XMSS tree in layer $i$ has exactly $m_i$ unpruned OTS leaves. The number of OTS key-generations performed during signing is $S^i_s(x) = \sum_{\ell=1}^d m_\ell - x$, with $x \in \{0, 1\}$. Note $S^i_s(x)$ does not depend on the layer index $i$ and so we have proven $S^i_s = S^j_s$ for any $i, j \le d$.
+Let $d$ be the number of layers in an even hypertree. Let $\{m_1, m_2, ... m_d\}$ denote the quantities of unpruned OTS leaves per XMSS tree in the respective layers of the hypertree: Every XMSS tree in layer $i$ has exactly $m_i$ unpruned OTS leaves. The number of OTS key-generations performed during signing is $S^i_s(x) = \sum_{j=1}^d m_j - x$, with $x \in \{0, 1\}$. Note $S^i_s(x)$ does not depend on the layer index $i$ and so we have proven $S^i_s = S^j_s$ for any $i, j \le d$.
 \end{proof}
 
 Note especially that this theorem does not need the hypertree to be regular.
@@ -212,7 +212,7 @@ We derive formulas for the metrics $S^\text{bal}_k$, $S^\text{bal}_s$, and $S^\t
 
 As with root tree pruning, let input parameter $0 \le x \le 1$ describe the fraction of OTS keys to prune, but now $x$ describes the fraction of OTS leaves to prune from \emph{every} XMSS tree in the hypertree.
 
-Key generation cost is the same as for root tree pruning: $x 2^{h'}$ OTS key-generations saved.
+Key generation cost is the same as for root tree pruning: $x \cdot 2^{h'}$ OTS key-generations saved.
 
 \begin{equation}
   S^\text{bal}_k(x) = 2^{h'} (1 - x)
@@ -265,17 +265,15 @@ For balanced pruning of SPHINCS, we can expand and simplify the grinding cost te
     &= (1 - x)^{-d}
 \end{align}
 
-The grinding cost of balanced pruning turns out to be the inverse $d$-th power of the complement of the pruning rate. Intuitively, this makes sense: For each layer of the hypertree, the probability that a randomizer grinding candidate routes through a usable leaf of the XMSS tree is exactly $1-x$, so the overall probability of this happening $d$ consecutive times independently for a given candidate is $(1-x)^d$. The expected grinding cost is exactly the inverse of this probability.
+The grinding cost of balanced pruning turns out to be the inverse $d$-th power of the complement of the pruning rate. Intuitively, this makes sense: For each layer of the hypertree, the probability that a randomizer grinding candidate routes through a usable leaf of the XMSS tree is exactly $1-x$, so the overall probability of this happening through $d$ consecutive layers independently for a given candidate is $(1-x)^d$. The expected grinding cost is exactly the inverse of this probability.
 
 \bigskip
-
-In the case of \sphincsplus or \xmssmt which use Winternitz OTS (WOTS) \cite{merkle} as the one-time signature scheme, we can expand the signing cost term $S_s^\text{bal}(x) \cdot \omega$. For review, WOTS is parameterized by the chain length $w$, and chain count $\ell$. The total number of hashes a signer must execute for WOTS key generation is $\omega = w \ell + O(\ell)$. We approximate this as $\omega \approx w \ell$. % TODO: big O notation check
 
 Substituting everything into the cost function template, we find a formula for the expected signing cost (in hash evaluations) of \sphincsplus with balanced hypertree pruning at rate $x$.
 
 \begin{equation}
   \boxed{
-    C_{S^\text{bal}}(x) = \overbrace{w \ell d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{(1-x)^{-d}}^{\text{grinding cost}}
+    C_{S^\text{bal}}(x) = \overbrace{\omega d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{(1-x)^{-d}}^{\text{grinding cost}}
   }
 \end{equation}
 
@@ -284,7 +282,7 @@ Substituting everything into the cost function template, we find a formula for t
 For \xmssmt, the grinding cost term is zero, so we have an expected signing cost of
 
 \begin{equation}
-  C_{S^\text{bal}}^\text{\xmssmt}(x) = w \ell d \cdot 2^{h'} (1-x)
+  C_{S^\text{bal}}^\text{\xmssmt}(x) = \omega d \cdot 2^{h'} (1-x)
 \end{equation}
 
 hash evaluations.\footnote{\textbf{Caveat}: This \xmssmt cost analysis covers only cache-free signers, who regenerate XMSS trees on every signing attempt. Pruning signers who use caching mechanisms such as \cite{xmssmt_caching} or \cite{bds} require a new cost analysis, which we leave as open work.}
@@ -321,18 +319,17 @@ For \xmssmt, the balanced pruning inflection point is reached at $C_{S^\text{bal
 
 For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution the maximum viable balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
 
-For convenience, let $c = w \ell d \cdot 2^{h'}$ be the hashing cost of unpruned hypertree signing. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$
+For convenience, let $c = \omega \cdot 2^{h'}$ be the hashing cost of generating an unpruned XMSS tree. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$.
 
 \begin{align}
-  C_{S^\text{bal}}(x) &= c (1-x) + (1-x)^{-d} \\
+  C_{S^\text{bal}}(x) &= c d (1-x) + (1-x)^{-d} \\
   C_{S^\text{bal}}'(x)
-    &= \frac{\delta}{\delta x} \left[ c(1 - x) \right] + \frac{\delta}{\delta x} \left[ (1-x)^{-d} \right] \\
-    &= -c + \frac{\delta}{\delta x}\left[(1-x)^{-d}\right] \\
-    &= -c + d (1 - x)^{-d-1}
+    &= \frac{\delta}{\delta x} \left[ c d (1 - x) \right] + \frac{\delta}{\delta x} \left[ (1-x)^{-d} \right] \\
+    &= -c d + d (1 - x)^{-d-1}
 \end{align}
 $$ \downarrow $$
 \begin{equation}
-  C_{S^\text{bal}}'(x) = d (1 - x)^{-d-1} - c
+  C_{S^\text{bal}}'(x) = d ((1 - x)^{-d-1} - c)
 \end{equation}
 
 % Applying the chain rule to find $\frac{\delta}{\delta x}[(1-x)^{-d}]$:
@@ -353,32 +350,44 @@ Let $x_\text{infl}$ denote the balanced pruning rate at which $C_{S^\text{bal}}'
 
 We solve for $x_\text{infl}$ to find the inflection point.
 
+\begin{equation}
+  d ((1 - x)^{-d-1} - c) = 0
+\end{equation}
+
+We know $d > 0$.
+
 \begin{align}
-  d (1 - x_\text{infl})^{-d-1} - c &= 0 \\
-  d (1 - x_\text{infl})^{-d-1} &= c \\
-  (1 - x_\text{infl})^{-d-1} &= \frac{c}{d} \\
-  (1 - x_\text{infl})^{d+1} &= \frac{d}{c} \\
-  1 - x_\text{infl} &= \left( \frac{d}{c} \right)^{\frac{1}{d+1}}
+  (1 - x)^{-d-1} - c &= 0 \\
+  (1 - x_\text{infl})^{-d-1} &= c \\
+  (1 - x_\text{infl})^{d+1} &= \frac{1}{c} \\
+  1 - x_\text{infl} &= \left( \frac{1}{c} \right)^{\frac{1}{d+1}}
 \end{align}
 
 \begin{equation}
-  \boxed{x_\text{infl} = 1 - \left( \frac{d}{c} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{infl} = 1 - \left( \frac{1}{c} \right)^{\frac{1}{d+1}}}
 \end{equation}
 
-With the additional shorthand that $1 - x_\text{infl} = \left( \frac{d}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the maximum viable balanced pruning rate:
+With the additional shorthand that $1 - x_\text{infl} = \left( \frac{1}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the maximum viable balanced pruning rate:
 
 \begin{align}
     C_{S^\text{bal}}\left( x_\text{infl} \right)
-      &= c (1-x_\text{infl}) + (1-x_\text{infl})^{-d} \\
-      &= c \left( \frac{d}{c} \right)^{\frac{1}{d+1}}
-        + \left( \frac{d}{c} \right)^{\frac{-d}{d+1}}
+      &= c d (1-x_\text{infl}) + (1-x_\text{infl})^{-d} \\
+      &= c d \left( \frac{1}{c} \right)^{\frac{1}{d+1}} + \left( \frac{1}{c} \right)^{\frac{-d}{d+1}} \\
+      &= c d \cdot c ^{\frac{-1}{d+1}} + c^{\frac{d}{d+1}} \\
+      &= d \cdot c^{\left(1 - \frac{1}{d+1}\right)} + c^{\frac{d}{d+1}} \\
+      &= d \cdot c^{\frac{d}{d+1}} + c^{\frac{d}{d+1}} \\
+      &= (d + 1) c^{\frac{d}{d+1}}
 \end{align}
 
-Substitute $c = w \ell d \cdot 2^{h'}$ for the fully expanded formula.
+Substitute $c = \omega \cdot 2^{h'}$ for the fully expanded formulae.
 
 \begin{equation}
   \boxed{
-    C_{S^\text{bal}}\left( x_\text{infl} \right) = w \ell d \cdot 2^{h'} \left( \frac{d}{w \ell d \cdot 2^{h'}} \right)^{\frac{1}{d+1}}
-      + \left( \frac{d}{w \ell d \cdot 2^{h'}} \right)^{\frac{-d}{d+1}}
+    C_{S^\text{bal}}\left( x_\text{infl} \right) =
+      (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
     }
+\end{equation}
+
+\begin{equation}
+  \boxed{x_\text{infl} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
 \end{equation}
