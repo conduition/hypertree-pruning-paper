@@ -92,30 +92,29 @@ In \cite{sphincs+}, this probability for FORS is derived and written as $\text{D
 
 \subsubsection{FTS Leaf Selection}
 
-The chance that one of $x$ FTS leaves is selected for exactly $\gamma$ signatures after $q_s$ total queries is the binomial probability of $\gamma$ successes after $q_s$ trials with a per-trial success rate of $\frac{1}{x}$.
+The chance that one of $b$ FTS leaves is selected for exactly $\gamma$ signatures after $q_s$ total queries is the binomial probability of $\gamma$ successes after $q_s$ trials with a per-trial success rate of $\frac{1}{b}$. \cite{sphincs+}
 
 \begin{equation}
-P_\text{select}(x, q_s, \gamma) = \binom{q_s}{\gamma} \left( 1 - \frac{1}{x} \right)^{q_s - \gamma} \left(\frac{1}{x}\right)^\gamma
+P_\text{select}(b, q_s, \gamma) = \binom{q_s}{\gamma} \left( 1 - \frac{1}{b} \right)^{q_s - \gamma} \left(\frac{1}{b}\right)^\gamma
 \end{equation}
 
-Note that in \sphincsplus, the number of FTS keys $x$ is typically a large integer ($x \gg 2^{16}$), so the $\left(\frac{1}{x}\right)^\gamma$ factor quickly diminishes the probability to near zero as $\gamma$ increases.
+Note that in \sphincsplus, the number of FTS keys $b$ is typically a large integer ($b \gg 2^{16}$), so the $\left(\frac{1}{b}\right)^\gamma$ factor quickly diminishes the probability to near zero as $\gamma$ increases.
 
 \subsubsection{\sphincsplus Forgery}
 
-After $q_s$ signatures distributed randomly among $x$ FTS keys, the probability that a further randomly sampled FTS signature is covered by all previous signatures is the sum of $P_\text{forge}(\gamma) \cdot P_\text{select}(x, q_s, \gamma)$ ranging over all values of $\gamma \in \{1, 2, 3, ..., q_s\}$. We denote this as $P_\text{cover}$.
-
+After $q_s$ signatures distributed randomly among $b$ FTS keys, the probability that a further randomly sampled FTS signature is covered by all previous signatures is the sum of $P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma)$ ranging over all values of $\gamma \in \{1, 2, 3, ..., q_s\}$. We denote this as $P_\text{cover}$.
 
 \begin{equation}
-P_\text{cover}(x, q_s) = \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(x, q_s, \gamma)
+P_\text{cover}(b, q_s) = \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma)
 \end{equation}
 
 For \sphincsplus using FORS as the FTS subscheme, $P_\text{cover}$ expands to:
 
 \begin{equation}
-P_\text{cover}(x, q_s) = \sum_{\gamma=1}^{q_s} \overbrace{\left(1 - \left( 1 - \frac{1}{2^a} \right)^\gamma \right)^k}^{P_\text{forge}(\gamma)}\ \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{x} \right)^{q_s - \gamma} \left( \frac{1}{x}\right)^{\gamma}}^{P_\text{select}(x, q_s, \gamma)}
+P_\text{cover}(b, q_s) = \sum_{\gamma=1}^{q_s} \overbrace{\left(1 - \left( 1 - \frac{1}{2^a} \right)^\gamma \right)^k}^{P_\text{forge}(\gamma)}\ \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{b} \right)^{q_s - \gamma} \left( \frac{1}{b}\right)^{\gamma}}^{P_\text{select}(b, q_s, \gamma)}
 \end{equation}
 
-where again $k$ is the number of FORS trees and $a$ is their height.
+where again $k$ is the number of FORS trees and $a$ is their height. \cite{sphincs+}
 
 The commonly referenced bit-security level against generic FORS forgery of a \sphincsplus key of height $h$ after $q_s$ signatures is exactly
 
@@ -127,7 +126,7 @@ bits.
 
 \subsubsection{Pruning Forgery}
 
-Let $\mathbf{PK}$ be a pruned \sphincsplus public key, whose bottom-layer has exactly $x$ OTS leaves, $p$ of which are pruned. The signer has issued exactly $q_s$ signatures under $\mathbf{PK}$.
+Let $\mathbf{PK}$ be a pruned \sphincsplus public key, whose bottom-layer has exactly $b$ OTS leaves, $p$ of which are pruned. The signer has issued exactly $q_s$ signatures under $\mathbf{PK}$.
 
 Consider an adversary who samples a random output of $\hmsg$ by sampling an arbitrary randomizer (or message).
 
@@ -138,85 +137,86 @@ Consider an adversary who samples a random output of $\hmsg$ by sampling an arbi
   (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M)
 \end{equation}
 
-The probability that $\mathrm{idx}$ selects an unpruned FTS key is $\Pr_{y \leftarrow \mathbb Z_{x}}[y < (x - p)] = 1 - \frac{p}{x}$, as discussed in \secref{s3:grinding}. The probability that $\mathrm{MD}$ and $\mathrm{idx}$ are also covered by the previous $q_s$ signatures, and therefore constitute a useful forgery, is
+The probability that $\mathrm{idx}$ selects an unpruned FTS key is $\Pr_{y \leftarrow \mathbb Z_{b}}[y < (b - p)] = 1 - \frac{p}{b}$, as discussed in \secref{s3:grinding}. The probability that $\mathrm{MD}$ and $\mathrm{idx}$ are also covered by the previous $q_s$ signatures, and therefore constitute a useful forgery, is
 
 \begin{align}
-P_\text{cover}^\text{prune}(x, p, q_s) &= \left(1 - \frac{p}{x}\right) \cdot P_\text{cover}(x - p, q_s) \\
-&= \left(1 - \frac{p}{x}\right) \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{x - p} \right)^{q_s - \gamma} \left(\frac{1}{x - p}\right)^{\gamma}}^{P_\text{select}(x - p, q_s, \gamma)}
+P_\text{cover}^\text{prune}(b, p, q_s) &= \left(1 - \frac{p}{b}\right) \cdot P_\text{cover}(b - p, q_s) \\
+&= \left(1 - \frac{p}{b}\right) \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{b - p} \right)^{q_s - \gamma} \left(\frac{1}{b - p}\right)^{\gamma}}^{P_\text{select}(b - p, q_s, \gamma)}
 \end{align}
 
 By setting $p = 0$, we may recover the definition of $P_\text{cover}$.
 
-By setting $p > 0$, we reduce the parameter $x$ passed to $P_\text{select}(x, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(x, p, q_s)$.
+By setting $p > 0$, we reduce the parameter $b$ passed to $P_\text{select}(b, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(b, p, q_s)$.
 
 This means to adequately protect against forgery when $p > 0$, we must balance the probability by reducing $q_s$ by some factor $z$ such that
 
 \begin{equation}
-P_\text{cover}^\text{prune} \left( x, p, z q_s \right) \approx P_\text{cover}(x, q_s)
+P_\text{cover}^\text{prune} \left( b, p, z q_s \right) \approx P_\text{cover}(b, q_s)
 \end{equation}
 
 But how to determine $z$?
 
 \subsubsection{Approximating $P_\text{cover}$}
+\label{s4:pcover}
 
-We observe that if $x$ is large enough,\footnote{By empirical testing, $x > 256$ seems sufficient to ensure $P_\text{select}(x, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{x}\right)$ to within a negligible margin. TODO define this margin.} then $P_\text{select}(x, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{x}$.
+We observe that if $b$ is large enough,\footnote{By empirical testing, $b > 256$ seems sufficient to ensure $P_\text{select}(b, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{b}\right)$ to within a negligible margin. TODO define this margin.} then $P_\text{select}(b, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{b}$.
 
-Let $P_\lambda : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\lambda = \frac{q_s}{x}$.
+Let $P_\lambda : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\lambda = \frac{q_s}{b}$.
 
 \begin{align}
   P_\lambda(\gamma) &= \frac{e^{-\lambda} \lambda^\gamma}{\gamma!} \\
-  &\approx P_\text{select}(x, q_s, \gamma)
+  &\approx P_\text{select}(b, q_s, \gamma)
 \end{align}
 
-In fact, if we scale $x$ and $q_s$ by a constant factor $v$, the approximation becomes exact in the limit.
+In fact, if we scale $b$ and $q_s$ by a constant factor $v$, the approximation becomes exact in the limit.
 
 \begin{equation}
-  \lim_{v \to \infty} P_\text{select}(v x, v q_s, \gamma) = P_\lambda(\gamma)
+  \lim_{v \to \infty} P_\text{select}(v b, v q_s, \gamma) = P_\lambda(\gamma)
 \end{equation}
 
-This means $P_\text{select}(x, q_s, \gamma)$ can be approximated by any sufficiently dispersed binomial PMF which also approaches $P_\lambda(\gamma)$ in the limit.
+This means $P_\text{select}(b, q_s, \gamma)$ can be approximated by any sufficiently dispersed binomial PMF which also approaches $P_\lambda(\gamma)$ in the limit.
 
-Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{x}(\gamma) = P_\frac{vq_s}{vx}(\gamma)$, by scaling the inputs $q_s$ and $x$ of $P_\text{select}$ by a factor $v$. Provided $vx$ remains large enough, this closely approximates $P_\lambda(\gamma)$ and $P_\text{select}(x, q_s, \gamma)$.
+Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{b}(\gamma) = P_\frac{v q_s}{v b}(\gamma)$, by scaling the inputs $q_s$ and $b$ of $P_\text{select}$ by a factor $v$. Provided $v b$ remains large enough, this closely approximates $P_\lambda(\gamma)$ and $P_\text{select}(b, q_s, \gamma)$.
 
 \begin{equation}
-  P_\text{select}\left(x, q_s, \gamma \right) \approx P_\text{select}\left(v x, v q_s, \gamma\right) \approx P_\lambda(\gamma)
+  P_\text{select}\left(b, q_s, \gamma \right) \approx P_\text{select}\left(v b, v q_s, \gamma\right) \approx P_\lambda(\gamma)
 \end{equation}
 
-$P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $x$ or $q_s$, so we can reconstruct a Poisson-ified approximation of $P_\text{cover}$:
+$P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $b$ or $q_s$, so we can reconstruct a Poisson-ified approximation of $P_\text{cover}$:
 
 \begin{align}
-  P_\text{cover}(x, q_s)
-    &= \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(x, q_s, \gamma) \\
+  P_\text{cover}(b, q_s)
+    &= \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma) \\
     &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\lambda(\gamma) \\
-    &\approx P_\text{cover}(v x, v q_s)
+    &\approx P_\text{cover}(v b, v q_s)
 \end{align}
 
-Pruning $p$ out of $x$ bottom-layer OTS leaves reduces the number of unpruned leaves $x$ by a factor $v = 1 - \frac{p}{x}$, so we can approximate the standard (unpruned) \sphincsplus ITSR forgery probability $P_\text{cover}\left(x, q_s\right)$ very closely with $P_\text{cover}\left(v x, v q_s\right)$, again provided $vx$ remains large.
+Pruning $p$ out of $b$ bottom-layer OTS leaves reduces the number of unpruned leaves $b$ by a factor $v = 1 - \frac{p}{b}$, so we can approximate the standard (unpruned) \sphincsplus ITSR forgery probability $P_\text{cover}\left(b, q_s\right)$ very closely with $P_\text{cover}\left(v b, v q_s\right)$, again provided $v b$ remains large.
 
-Given $q_s \left(1 - \frac{p}{x} \right)$ signatures spread over $x - p = x \left( 1 - \frac{p}{x} \right)$ FTS keys, the mean FTS hit rate $\frac{q_s}{x}$ remains invariant, so the Poisson limit is preserved for any $p$.
+Given $q_s \left(1 - \frac{p}{b} \right)$ signatures spread over $b - p = b \left( 1 - \frac{p}{b} \right)$ FTS keys, the mean FTS hit rate $\frac{q_s}{b}$ remains invariant, so the Poisson limit is preserved for any $p$.
 
-It remains to account for the additional grinding probability factor $1 - \frac{p}{x} = v$ in $P_\text{cover}^\text{prune}$. Since $v < 1$ when $p > 0$, we have
+It remains to account for the additional grinding probability factor $1 - \frac{p}{b} = v$ in $P_\text{cover}^\text{prune}$. Since $v < 1$ when $p > 0$, we have
 
 \begin{align}
-  P_\text{cover}^\text{prune}\left(x, p, v q_s \right)
-  &= \left(1 - \frac{p}{x} \right) \cdot P_\text{cover}(x - p, v q_s) \\
-  &= v \cdot P_\text{cover}(v x, v q_s) \\
-  &< P_\text{cover}(v x, v q_s) \\
-  &\lesssim P_\text{cover}(x, q_s)
+  P_\text{cover}^\text{prune}\left(b, p, v q_s \right)
+  &= \left(1 - \frac{p}{b} \right) \cdot P_\text{cover}(b - p, v q_s) \\
+  &= v \cdot P_\text{cover}(v b, v q_s) \\
+  &< P_\text{cover}(v b, v q_s) \\
+  &\lesssim P_\text{cover}(b, q_s)
 \end{align}
 
 This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional balancing factor $u$ at play.
 
 \begin{align}
-  P_\text{cover}^\text{prune}\left(x, p, u v q_s \right)
-  &= v \cdot P_\text{cover}(v x, u v q_s) \\
-  &\approx v \cdot P_\text{cover}(x, u q_s) \\
+  P_\text{cover}^\text{prune}\left(b, p, u v q_s \right)
+  &= v \cdot P_\text{cover}(v b, u v q_s) \\
+  &\approx v \cdot P_\text{cover}(b, u q_s) \\
   &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \lambda}(\gamma)
 \end{align}
 
-Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using Newton-Raphson. In empirical testing, $u$ often falls in the range $u \in [1, 10]$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets.
+Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using Newton-Raphson. In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets.
 
-Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{x}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(x, p, v q_s \right) \lesssim P_\text{cover}(x, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS).
+Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS).
 
 \subsection{Security Reduction}
 \label{s4:reduction}
