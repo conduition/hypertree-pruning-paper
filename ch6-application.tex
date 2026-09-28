@@ -94,12 +94,6 @@ Additional parameter sets not surveyed here can be found in \cite{smaller_sphinc
 
 In this section, we graph the signing cost function $C_{S^\text{bal}}$ derived in \secref{s5:cost-analysis} for balanced pruning when applied to the well-known \sphincsplus parameter sets listed above.
 
-\[
-  \boxed{
-    C_{S^\text{bal}}(x) = w \ell d \cdot 2^{h'} (1-x) + (1-x)^{-d}
-  }
-\]
-
 TODO: graphs for signature budgets should also account for hidden grinding factor $u$.
 
 \subsubsection{SLH-DSA}
@@ -384,6 +378,9 @@ The linear nature of the performance curves for these parameter sets indicate th
 \end{axis}
 \end{tikzpicture}
 
+The \textsf{SHRINCS} \cite{shrincs} stateless component uses SLH-DSA algorithms with a modified parameter set targeting a signature budget $q_s = 2^{40}$. \textsf{SHRINCS} hypertree parameters are very similar to those of SLH-DSA: The only difference between \textsf{SHRINCS} and \textsf{SLH-DSA-SHA2-128s} insofar as hypertree pruning is concerned is that the layer count $d$ is decreased by two in \textsf{SHRINCS}.
+
+The result seems to support the conjecture that hypertrees of fewer layers are more amenable to pruning. We believe this is likely due to the exponent $d$ TODO
 
 \begin{tikzpicture}
 \begin{axis}[
