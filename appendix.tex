@@ -1,0 +1,179 @@
+\appendix
+\section*{Appendix}
+\addcontentsline{toc}{section}{Appendices}
+
+
+\section{Useful Formulae}
+
+Here we centrally collect some useful formulae derived elsewhere in the paper.
+
+Let $d$ be the number of layers in a hypertree, and $h'$ be the height of those layers. Let $h = d h'$ be the overall height of the hypertree.
+
+Let $\omega$ denote the cost (in hash invocations) of OTS key-generation.
+
+Let $a$, $k$ be parameters of \sphincsplus.
+
+Let $0 \le x \le 1$ be a tuning parameter that controls pruning rate.
+
+\bigskip
+
+The key-generation and signing costs (in hash invocations) of a pruning strategy $S = (S_k, S_s, S_p)$.
+
+\begin{equation}
+  \boxed{K_S(x) = S_k(x) \cdot \omega}
+\end{equation}
+\begin{equation}
+  \boxed{C_S(x) = S_s(x) \cdot \omega + g(S_p(x))}
+\end{equation}
+
+\bigskip
+
+The grinding cost function $g(p)$, for an integer number $p < 2^h$ of bottom-layer leaves pruned.
+
+\begin{equation}
+  \boxed{g(p) = \frac{2^h}{2^h - p}}
+\end{equation}
+
+\bigskip
+
+The cost metrics of the balanced and root-tree pruning strategies: Keygen and signing cost (in OTS key-generations), and pruned bottom-layer leaves.
+
+
+\begin{align}
+S_k^\text{root}(x) &= 2^{h'} (1 - x ) \\
+S_s^\text{root}(x) &= (d - 1) \cdot 2^{h'} + x \cdot 2^{h'} \\
+S_p^\text{root}(x) &= x \cdot 2^h
+\end{align}
+\begin{align}
+  S^\text{bal}_k(x) &= 2^{h'} (1 - x) \\
+  S^\text{bal}_s(x) &= d \cdot 2^{h'} (1 - x) \\
+  S^\text{bal}_p(x) &= 2^{d h'} \left(1 - (1 - x)^d \right)
+\end{align}
+
+\bigskip
+
+For a balanced pruning rate $0 \le x \le 1$, the fraction of bottom-layer leaves left untouched by pruning.
+
+\begin{equation}
+  \boxed{v = (1 - x)^d}
+\end{equation}
+
+\bigskip
+
+For a balanced pruning rate $0 \le x \le 1$, the cost (in hash evaluations) of \sphincsplus signing.
+
+\begin{equation}
+  \boxed{
+    C_{S^\text{bal}}(x) = \overbrace{\omega d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{(1-x)^{-d}}^{\text{grinding cost}}
+  }
+\end{equation}
+
+\bigskip
+
+The balanced pruning inflection point.
+
+\begin{equation}
+  \boxed{x_\text{infl} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
+\end{equation}
+
+\bigskip
+
+The cost (in hash evaluations) of \sphincsplus signing when using balanced pruning at the inflection point rate $x_\text{infl}$.
+
+\begin{equation}
+  \boxed{
+    C_{S^\text{bal}}\left( x_\text{infl} \right) =
+      (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
+    }
+\end{equation}
+
+\bigskip
+
+The probability of a FORS forgery after exactly $\gamma$ signatures issued under a key. \cite{sphincs+}
+
+\begin{equation}
+  \boxed{P_{\text{forge}}(\gamma) = \left(1- \left(1-\frac{1}{2^a}\right)^\gamma \right)^k}
+\end{equation}
+
+\bigskip
+
+The probability that of one of $b$ FTS leaves in SPHINCS is selected for exactly $\gamma$ signatures after $q_s$ total signature queries. \cite{sphincs+}
+
+\begin{equation}
+  \boxed{
+    P_\text{select}(b, q_s, \gamma) =
+      \binom{q_s}{\gamma} \left( 1 - \frac{1}{b} \right)^{q_s - \gamma} \left(\frac{1}{b}\right)^\gamma
+  }
+\end{equation}
+
+\bigskip
+
+After $q_s$ SPHINCS signatures distributed randomly among $b$ FTS keys, the probability that a further randomly sampled FTS signature is covered by all previous signatures, constituting a forgery. \cite{sphincs+}
+
+\begin{equation}
+  \boxed{P_\text{cover}(b, q_s) = \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma)}
+\end{equation}
+
+\bigskip
+
+In the special case of \sphincsplus with FORS:
+
+\begin{equation}
+\boxed{
+  P_\text{cover}(b, q_s) =
+    \sum_{\gamma=1}^{q_s} \overbrace{\left(1 - \left( 1 - \frac{1}{2^a} \right)^\gamma \right)^k}^{P_\text{forge}(\gamma)}\
+    \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{b} \right)^{q_s - \gamma} \left( \frac{1}{b}\right)^{\gamma}}^{P_\text{select}(b, q_s, \gamma)}
+}
+\end{equation}
+
+\bigskip
+
+Approximating $P_\text{cover}$ with a Poisson probability mass function when $b$ is large.
+
+$$
+P_\lambda(\gamma) = \frac{e^{-\lambda} \lambda^{\gamma}}{\gamma!}
+$$
+\begin{equation}
+  \boxed{P_\text{cover}(b, q_s) \approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{\frac{q_s}{b}}(\gamma)}
+\end{equation}
+
+\bigskip
+
+Approximating $P_\text{cover}$ by scaling inputs with a common factor $v$, provided $v b$ is large.
+
+\begin{equation}
+  \boxed{P_\text{cover}(b, q_s) \approx P_\text{cover}(v b, v q_s)}
+\end{equation}
+
+\bigskip
+
+With $p$ out of $b$ bottom-layer leaves pruned, the probability that a message digest and $\mathrm{idx} \in Z_{2^h}$ (the output of $\hmsg$ in \sphincsplus) are covered by a set of $q_s$ \sphincsplus signatures randomly sampled from among the $b - p$ unpruned leaves, constituting a forgery.
+
+\begin{equation}
+  \boxed{P_\text{cover}^\text{prune}(b, p, q_s) = \left(1 - \frac{p}{b}\right) \cdot P_\text{cover}(b - p, q_s)}
+\end{equation}
+
+\medskip
+
+If $v = 1 - \frac{p}{b}$, then
+
+\begin{equation}
+  \boxed{P_\text{cover}^\text{prune}(b, p, q_s) = v \cdot P_\text{cover}(v b, q_s)}
+\end{equation}
+
+\bigskip
+
+Approximating the ITSR security of unpruned \sphincsplus after $q_s$ signatures, with $p$ out of $b$ bottom-layer leaves pruned, by reducing $q_s$ by a factor $v = 1 - \frac{p}{b}$.
+
+\begin{equation}
+  \boxed{P_\text{cover}^\text{prune}(b, p, u v q_s) \approx v \cdot P_\text{cover}(b, u q_s) \approx P_\text{cover}(b, q_s)}
+\end{equation}
+
+where $u \ge 1$ must be found empirically for a given parameter set and pruning degree $p$.
+
+TODO: References
+
+\section{Finding $u$}
+
+Recall from \secref{s4:pcover} we determined that when using balanced pruning, after one multiplies the TODO
+
