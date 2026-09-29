@@ -201,8 +201,7 @@ It remains to account for the additional grinding probability factor $1 - \frac{
   P_\text{cover}^\text{prune}\left(b, p, v q_s \right)
   &= \left(1 - \frac{p}{b} \right) \cdot P_\text{cover}(b - p, v q_s) \\
   &= v \cdot P_\text{cover}(v b, v q_s) \\
-  &< P_\text{cover}(v b, v q_s) \\
-  &\lesssim P_\text{cover}(b, q_s)
+  &< P_\text{cover}(v b, v q_s) \approx P_\text{cover}(b, q_s)
 \end{align}
 
 This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional balancing factor $u$ at play.
