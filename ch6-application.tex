@@ -9,71 +9,63 @@ We begin by surveying some well-known \sphincsplus parameter sets.
 
 \medskip
 
+
 {
+\center
 \setlength{\tabcolsep}{1em}%
 \renewcommand{\arraystretch}{2}%
-\begin{tabular}{l|c|c|c|c|c}
-  Parameter Set & $h'$ & $d$ & $w$ & $\ell$ & $q_s$ \\
+\begin{tabular}{l|c|c|c|c|c|c|c|c}
+  Parameter Set & $h'$ & $d$ & $w$ & $\ell$ & $a$ & $k$ & $q_s$ & $\lambda$ \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-128s} \\
-      \textsf{SLH-DSA-SHAKE-128s} \\
-      \textsf{SLH-DSA-SHA2-192s} \\
-      \textsf{SLH-DSA-SHAKE-192s}
-    } & 9 & 7 & 16 & 35 & $2^{64}$ \\
+      \textsf{SLH-DSA-SHAKE-128s}
+    } & 9 & 7 & 16 & 35 & 12 & 14 & $2^{64}$ & 128 \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-128f} \\
-      \textsf{SLH-DSA-SHAKE-128f} \\
+      \textsf{SLH-DSA-SHAKE-128f}
+    } & 3 & 22 & 16 & 35 & 6 & 33 & $2^{64}$ & 128 \\
+  \hline
+    \makecell[l]{
+      \textsf{SLH-DSA-SHA2-192s} \\
+      \textsf{SLH-DSA-SHAKE-192s}
+    } & 9 & 7 & 16 & 51 & 14 & 17 & $2^{64}$ & 192 \\
+  \hline
+    \makecell[l]{
       \textsf{SLH-DSA-SHA2-192f} \\
       \textsf{SLH-DSA-SHAKE-192f}
-    } & 3 & 22 & 16 & 35 & $2^{64}$ \\
+    } & 3 & 22 & 16 & 51 & 8 & 33 & $2^{64}$ & 192 \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-256s} \\
       \textsf{SLH-DSA-SHAKE-256s}
-    } & 8 & 8 & 16 & 35 & $2^{64}$ \\
+    } & 8 & 8 & 16 & 67 & 14 & 22 & $2^{64}$ & 256 \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-256f} \\
       \textsf{SLH-DSA-SHAKE-256f}
-    } & 4 & 17 & 16 & 35 & $2^{64}$ \\
-  \hline \textsf{SHRINCS} Stateless & 9 & 5 & 16 & 35 & $2^{40}$ \\
+    } & 4 & 17 & 16 & 67 & 9 & 35 & $2^{64}$ & 256 \\
+  \hline
+    \textsf{SHRINCS} Stateless & 9 & 5 & 16 & 35 & 13 & 10 & $2^{40}$ & 128 \\
   \hline \makecell{
     \textsf{rls128gp1}
-    \textsf{rls128gp2} \\
-    \textsf{rls128gp11}
-    \textsf{rls128gp13} \\
-    \textsf{rls128gp14}
-    \textsf{rls128gp15} \\
-  } & 15 & 3 & 256 & 18 & $2^{30}$ \\
+  } & 15 & 3 & 256 & 18 & 23 & 5 & $2^{30}$ & 128 \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-128-24} \\
       \textsf{SLH-DSA-SHAKE-128-24}
-    } & 22 & 1 & 4 & 68 & $2^{24}$ \\
+    } & 22 & 1 & 4 & 68 & 24 & 6 & $2^{24}$ & 128 \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-192-24} \\
       \textsf{SLH-DSA-SHAKE-192-24}
-    } & 21 & 1 & 8 & 67 & $2^{24}$ \\
+    } & 21 & 1 & 8 & 67 & 25 & 9 & $2^{24}$ & 192 \\
   \hline
     \makecell[l]{
       \textsf{SLH-DSA-SHA2-256-24} \\
       \textsf{SLH-DSA-SHAKE-256-24}
-    } & 21 & 1 & 4 & 133 & $2^{24}$ \\
-  \hline
-    \makecell[l]{
-      SPHINCS$^-$ C7
-    } & 12 & 2 & 8 & 43 & $2^{24}$ \\
-  \hline
-    \makecell[l]{
-      SPHINCS$^-$ C13
-    } & 11 & 2 & 8 & 43 & $2^{22}$ \\
-  \hline
-    \makecell[l]{
-      SPHINCS$^-$ C11
-    } & 8 & 2 & 8 & 43 & $2^{14}$ \\
+    } & 21 & 1 & 4 & 133 & 25 & 12 & $2^{24}$ & 256 \\
 \end{tabular}}
 
 \medskip
@@ -83,8 +75,6 @@ The SLH-DSA parameter sets are defined in \cite{fips205} and \cite{sp_800_230}.
 The ``SHRINCS Stateless" parameter set is defined in \cite{shrincs}.
 
 The RLS parameter sets are defined in \cite{rls}.
-
-The SPHINCS$^-$ parameter sets are defined in \cite{sphincsminus}
 
 Additional parameter sets not surveyed here can be found in \cite{smaller_sphincs} and \cite{note_on_sphincs_params}.
 
