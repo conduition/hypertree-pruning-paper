@@ -1,18 +1,18 @@
 \section{Privacy}
 \label{sec:7}
 
-In some contexts such as Blockchain, signers may encounter adversarial verifiers or observers who seek to fingerprint or censor their signatures based on whether and how much they use hypertree pruning. In this section, we explore the options available to signers wishing to obfuscate their use of hypertree pruning, and make their signatures appear statistically hard to distinguish from a regular unpruned signer.
+In some contexts such as Blockchain, signers may encounter adversarial verifiers or observers who seek to fingerprint or censor their signatures based on whether and how much they use hypertree pruning. In this section, we explore the options available to signers wishing to obfuscate their use of hypertree pruning, and make their signatures harder to distinguish statistically from a regular unpruned signer.
 
 As we will see, it is impossible for a pruned signer to be fully indistinguishable from an unpruned signer, however this argument only holds when the adversary is given a very large sample set of signatures to analyze.
 
 \subsection{Surrogate Generation}
 \label{s7:surrogate-gen}
 
-To review (\secref{sec:3}), surrogates are the inert hash values used to replace legitimate OTS key hashes and merkle nodes in the hypertree. The method or algorithm a signer uses to generates their surrogates has significant impact on the distinguishability of their signatures.
+To review (\secref{sec:3}), surrogates are the inert hash values used to replace legitimate OTS key hashes and merkle nodes in the hypertree. The method or algorithm a signer uses to generate their surrogates has significant impact on the distinguishability of their signatures.
 
-\paragraph{Static surrogates.} The signer picks a single fixed bit string and uses it in place of all pruned nodes. This technique is simple and cheap, but may not be advisable for all use-cases, as using the same hash in multiple locations in the hypertree immediately leaks the information that a hypertree is pruned. If a normal hypertree signer were to use the same OTS key in two distinct locations, it would result in OTS key reuse. So if an observer sees the same hash twice in different locations, they know that hash must be the result of pruning (or severe negligence on the part of an implementation).
+\paragraph{Static surrogates.} The signer picks a single fixed bit string and uses it in place of all pruned nodes. This technique is simple and cheap, but may not be advisable for privacy-critical signers, as using the same hash in multiple locations in the hypertree immediately leaks the information that a hypertree is pruned. If a standard hypertree signer were to use the same OTS key in two distinct locations, it would result in OTS key reuse. So if an observer sees the same hash twice in different locations, they know that hash must be the result of pruning (or severe negligence on the part of an implementation).
 
-If balanced pruning (\secref{s5:optimal-strat}) is used, static surrogates immediately leak the degree of pruning and the pruning strategy used, both of which may help an observer to fingerprint the signer.
+If balanced pruning (\secref{s5:optimal-strat}) is used, static surrogates in a signature would immediately leak the degree of pruning and the pruning strategy used.
 
 \paragraph{Pseudorandom surrogates.} The most readily achievable improvement in pruning privacy is to generate unique surrogates for every location in the tree, in a way that is unpredictable to an observer. We propose one such method.
 
@@ -36,7 +36,7 @@ Since $\mathbf{Th}$ is normally used to construct OTS key hashes in the unpruned
 
 \subsection{Surrogate Positions}
 
-The surrogate node values are not the only way an observer can fingerprint a signer. The positioning of the surrogates also carries meaningful information. For example, if a \sphincsplus signer were to always prune half the OTS keys from the exact same positions of every XMSS tree, then a signature would clearly reveal some information to an observer. The chance of a normal, unpruned \sphincsplus signature just randomly selecting such a path through the hypertree is $\left( \frac{1}{2} \right)^d$. The chance of $m$ distinct signatures independently selecting such a path would be $\left( \frac{1}{2} \right)^{m d}$. Given enough signatures selecting such paths, an observer can make a well-educated guess about the pruning configuration of a signer, based on surrogate positioning.
+The surrogate node values are not the only way an observer can fingerprint a signer. The positioning of the surrogates also carries meaningful information. For example, if a \sphincsplus signer were to always prune half the OTS keys from the exact same positions of every XMSS tree, then a signature would clearly reveal some information to an observer. The chance of a normal, unpruned \sphincsplus signer selecting such a path through the hypertree is $\left( \frac{1}{2} \right)^d$. The chance of $m$ distinct signatures independently selecting such a path would be $\left( \frac{1}{2} \right)^{m d}$. Given enough signatures selecting such paths, an observer can make a well-educated guess about the pruning configuration of a signer, based on surrogate positioning.
 
 As such, it suits a privacy-inclined signer to also randomize the positions of the surrogates in their hypertree. We propose a method to achieve this.
 
@@ -60,16 +60,18 @@ $\mathsf{pos}$ must behave like a hash function: Its output must be indistinguis
 
 This has a drawback though: $\mathsf{pos}$ must be invoked during the critical hot-loop of randomizer grinding (\secref{s3:grinding}), and its output must be checked against the output of $\hmsg$ when testing a randomizer candidate for viability. If $\hmsg$ routes through an OTS leaf whose index ought to be pruned (according to $\mathsf{pos}$), then that randomizer candidate must be rejected. If $\mathsf{pos}$ is constructed with a hash function, this multiplies the cost of grinding by a linear factor $d \cdot |\mathsf{pos}|$ where $|\mathsf{pos}|$ denotes the cost of evaluating $\mathsf{pos}$. Granted, some of the outputs of $\mathsf{pos}$ (e.g. on the root tree) can be cached, but still it may slow grinding by a reasonable amount.
 
-We leave open the possibility that there may exist more efficient position sampling functions, but we conjecture that generally speaking, randomizing the positions of surrogates will trade slightly slower grinding performance for better privacy, and signers will need to assess which trade-off is appropriate for their use-case.
+We leave open the possibility that there may exist more efficient surrogate position sampling algorithms.
 
 \subsection{Statistical Patterns}
 
-We observe that while a signer can obscure the positions and nature of surrogates, they cannot perfectly hide their pruning configuration over a large sample size of signatures.
+We observe that while a signer can obscure the positions and number surrogates in a hypertree, they cannot perfectly hide their pruning configuration over a large sample size of signatures.
 
-When observing signatures from a pruned \sphincsplus signer, the observer will note how some FTS leaves are used more frequently, while others are never used at all. This forms a data set with a statistical pattern which, given enough samples, will allow the observer to distinguish approximately the signer's pruning rate.
+When observing signatures from a pruned \sphincsplus signer, the observer will note how some OTS leaves are used more frequently, while others are never used at all. This forms a data set with a statistical pattern which, given enough samples, will allow the observer to approximate the signer's pruning rate.
 
-For example, consider the \textsf{SLH-DSA-SHA2-128-24} parameter set with $h = 22$. After $2^{20}$ signatures under standard \sphincsplus, the observer would expect to see about 1 in 4 FTS keys used. If we pruned with degree $p = \frac{3}{4} \cdot 2^h$, then the observer would see signatures distributed such that only 1 in 16 FTS keys are used, and those that are used will necessarily be used much more heavily. While the signer is still within their ITSR security bounds, the observer can heuristically approximate their pruning rate, and probably their pruning strategy too, given enough data.
+For example, consider the \textsf{SLH-DSA-SHA2-128s} parameter set with $h = 63$, $q_s = 2^{64}$. After $2^{18}$ signatures from an unpruned \sphincsplus signer, the observer can look at the root XMSS tree of height $h' = 9$ and count how many signatures used each OTS leaf. On average we'd expect each OTS leaf to be selected approximately $\frac{2^{18}}{2^9} = 2^9$ times. If the signer had pruned even a single leaf from the root tree, the observer would easily notice because all of her signatures would skip that leaf when grinding. The chance of one of the root tree OTS leaves going unused after $2^{18}$ signatures is miniscule: about $\left( 1 - \frac{1}{2^9} \right)^{2^{18}} \approx 2^{-739}$. This approach can be extended to deeper layers as well.
+
+While the signer is well within their ITSR security bounds, the observer can heuristically approximate the pruning rate $x$ used, with greater confidence as they see more signatures.
 
 This property emphasizes the point that hypertree pruning is most useful for signers who produce few signatures per keypair. Given only a smaller data set (e.g. $2^8$ signatures instead of $2^{20}$) and the same pruning rate, there does not seem to be enough signal to distinguish the signer's pruning rate with high confidence.
 
-It begs the question: For a given parameter set and pruning rate, after what number of signatures does the signer's pruning rate become statistically distinguishable (with confidence)? This bound is clearly lower than the secure signature budget $q_s$. We leave this question open for future exploration.
+It begs the question: For a given parameter set, pruning strategy, and pruning rate, after what number of signatures does the signer's pruning rate and strategy become statistically distinguishable (with confidence)? This bound is clearly lower than the secure signature budget $q_s$, but higher than 1 because a single signature does not provide enough statistical information for an observer to identify surrogate positions with confidence. We leave this question open for future exploration.
