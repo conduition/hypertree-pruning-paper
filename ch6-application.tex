@@ -90,10 +90,13 @@ We note that for all parameter sets including those above, by pruning $p < 2^{h'
 For the remainder of this section we focus on the more subtle and interesting question of applying the balanced pruning strategy from \secref{s5:optimal-strat} to these real-world parameter sets.
 
 \subsection{Visualizations}
+\label{s6:visualizations}
 
-In this section, we graph the signing cost function $C_{S^\text{bal}}$ derived in \secref{s5:cost-analysis} for balanced pruning when applied to the well-known \sphincsplus parameter sets listed above.
+We graphed the signing cost function $C_{S^\text{bal}}$ derived in \secref{s5:cost-analysis} for balanced pruning when applied to the well-known \sphincsplus parameter sets listed above.
 
-TODO: graphs for signature budgets should also account for hidden grinding factor $u$.
+Bear in mind that $C_{S^\text{bal}}$ only accounts for hypertree signing costs; FTS signing cost is an additional parameter-set dependent cost which also contributes to overall \sphincsplus signing cost.
+
+The signing cost graphs are denominated in hash function evaluations - lower cost is better. There may be constant factors unaccounted for in the case of hash-functions with small input block sizes, such as SHA256. We stress that these are approximations for the purposes of comparing parameter sets' suitability for pruning and not exact computational cost metrics.
 
 \subsubsection{SLH-DSA}
 
