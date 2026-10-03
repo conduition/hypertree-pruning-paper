@@ -173,7 +173,47 @@ where $u \ge 1$ must be found empirically for a given parameter set and pruning 
 
 TODO: References
 
-\section{Finding $u$}
+\section{Adjusting the Signature Budget}
+\label{appendix:sig-budget}
 
-Recall from \secref{s4:pcover} we determined that when using balanced pruning, after one multiplies the TODO
+Let $b$ be the number of bottom-layer FTS leaves.
 
+Let $q_s$ be the number of signature queries.
+
+Let $p$ be the number of pruned leaves.
+
+Let $v = 1 - \frac{p}{b}$ be the fraction of unpruned bottom-layer leaves.
+
+\medskip
+
+Recall from \secref{s4:pcover} we determined that
+
+\begin{equation}
+  P_\text{cover}^\text{prune}(b, p, u v q_s) \approx v \cdot P_\text{cover}(b, u q_s) \approx P_\text{cover}(b, q_s)
+\end{equation}
+
+for some $u \ge 1$. We seek a method to find this $u$ for a fixed set of parameters, which allows us to compute an updated signature budget $q_s' = u v q_s$ prescribed for a specific pruning configuration, such that the FORS forgery security of a pruned key after issuing $q_s'$ signatures is equal to that of the unpruned key after issuing $q_s$ signatures.
+
+Solve for $u$ in the following equation.
+
+\begin{equation}
+  P_\text{cover}(b, q_s) = v \cdot P_\text{cover}(b, u q_s)
+\end{equation}
+
+Where
+
+\begin{equation}
+  P_\text{cover}(b, q_s)
+    = \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma)
+\end{equation}
+
+Let $T = P_\text{cover}(b, q_s)$, a fixed constant, for convenience. Then we seek to find the root of the following function $f$.
+
+\begin{align}
+  f(u) &= v \cdot P_\text{cover}(b, u q_s) - T \\
+       &= v \cdot \sum_{\gamma=1}^{u q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, u q_s, \gamma) - T
+\end{align}
+
+A simple but effective approach is to set a bracketing range, e.g. $u_\text{min} = 1$, $u_\text{max} = 1024$ and apply bisection search to find $u \in [u_\text{min}, u_\text{max}]$ such that $f(u) \approx 0$. Since $u$ is constant for a given parameter set and pruning rate, it can be precomputed in advance, so computation need not be highly performant.
+
+Nonetheless in the supplemental materials of this paper, we offer a more well-optimized bisection search script, which we use to compute tables for the visualizations in \secref{s6:visualizations}. TODO
