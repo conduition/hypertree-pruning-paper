@@ -193,11 +193,55 @@ def generate_table_rows(psets):
 
   return rows
 
+# TODO: merge this back into above function
+def generate_table_rows_relative():
+  all_psets = {}
+  for psets in PARAMETER_SET_GROUPS.values():
+    for pset_name, pset in psets.items():
+      all_psets[pset_name] = pset
+
+
+  rows = [['%.6f' % ((i - 1) / SAMPLES)] + [''] * (len(all_psets)) for i in range(SAMPLES + 1)]
+  rows[0][0] = 'pruning_rate'
+
+  for j, (pset_name, params) in enumerate(all_psets.items()):
+    rows[0][j+1] = pset_name
+    h, d, w, l, a, k, maxsigs, tsec = params
+    leaves = 2**(h*d)
+
+    default = compute_sigma(leaves, a, k, maxsigs, tsec)
+    u = Decimal(1.0)
+
+    print('PARAMSET %s (relative)' % (pset_name))
+    print('----------------------------------')
+    for i in range(0, SAMPLES):
+      r = Decimal(rows[i + 1][0]) # balanced pruning rate
+      v = Decimal(1 - r)**d
+
+      # too few usable leaves
+      if v * leaves < 2:
+        break
+
+      u = find_u(leaves, r, v, a, k, u, maxsigs, tsec)
+
+      maxsigs_modified = round(u * v * maxsigs)
+      sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
+
+      assert sigma <= default or abs(sigma - default) < (1 / Decimal(2**(tsec + 20)))
+      rows[i + 1][j + 1] = '%.6f' % (maxsigs_modified / maxsigs)
+
+  return rows
+
 
 if __name__ == "__main__":
   os.makedirs('tables', exist_ok=True)
+
   for group, psets in PARAMETER_SET_GROUPS.items():
     group_table = path.join("tables", group + '.csv')
     with open(group_table, 'w') as fh:
       writer = csv.writer(fh)
       writer.writerows(generate_table_rows(psets))
+
+  with open(path.join("tables", "relative.csv"), 'w') as fh:
+    writer = csv.writer(fh)
+    writer.writerows(generate_table_rows_relative())
