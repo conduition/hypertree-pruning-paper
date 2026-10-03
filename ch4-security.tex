@@ -4,6 +4,7 @@
 In this section, we prove the security of a pruned \sphincsplus scheme reduces to the security of the base scheme, by shouldering a reduction in signature budget.
 
 \subsection{Tweakable Hash Functions}
+\label{s4:thf}
 
 We make use of the notion of \emph{tweakable hash functions} from \cite{sphincs+} \cite{sphincs+proof}.
 
@@ -29,6 +30,7 @@ $$ (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed
 Note the $\mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}$ arguments are implicit in the context of a specific keypair.
 
 \subsection{Security Notions}
+\label{s4:notions}
 
 The security of \sphincsplus, proven more tightly in \cite{sphincs+proof}, derives from assumptions on the properties of a tweakable hash function $\mathbf{Th}$, as well as an assumption on a keyed hash function $\hmsg: \{0, 1\}^n \times \{0, 1\}^* \to \{0, 1\}^m$. We briefly review the notions relevant to this work.
 
@@ -213,7 +215,7 @@ This indicates that simply scaling $q_s$ by $v$ may leave some signature budget 
   &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \lambda}(\gamma)
 \end{align}
 
-Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using Newton-Raphson. In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets.
+Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using bisection, or Newton-Raphson. In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets. We give a more detailed description of how to compute $u$ in \appref{appendix:sig-budget}.
 
 Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS).
 
