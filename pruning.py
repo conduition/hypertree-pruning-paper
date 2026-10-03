@@ -143,7 +143,7 @@ PARAMETER_SET_GROUPS = {
   },
 }
 
-SAMPLES = 256
+SAMPLES = 512
 
 def generate_table_rows(psets):
   rows = [['%.6f' % ((i - 1) / SAMPLES)] + [''] * (len(psets)) for i in range(SAMPLES + 1)]
