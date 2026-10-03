@@ -98,6 +98,8 @@ Bear in mind that $C_{S^\text{bal}}$ only accounts for hypertree signing costs; 
 
 The signing cost graphs are denominated in hash function evaluations - lower cost is better. There may be constant factors unaccounted for in the case of hash-functions with small input block sizes, such as SHA256. We stress that these are approximations for the purposes of comparing parameter sets' suitability for pruning and not exact computational cost metrics.
 
+The signature budget graphs are in logarithmic scale (base 2) tracking the signature budget $q_s'$ for a given balanced pruning rate needed to attain the same conjectured level of ITSR forgery security as the base scheme, as derived in \secref{s4:itsr}. Higher budgets are better.
+
 \subsubsection{SLH-DSA}
 
 \begin{tikzpicture}
@@ -291,7 +293,7 @@ In no parameter sets is this more apparent than in the NIST additional parameter
 \end{axis}
 \end{tikzpicture}
 
-The linear nature of the performance curves for these parameter sets indicate they support hypertree pruning of almost any degree, and with linear loss in signing budget.
+The linear nature of the performance curves for these parameter sets indicate they support hypertree pruning of almost any degree, and with linear loss in signing budget. We believe this is because with only a single layer in the hypertree, the SP 800-230 parameter sets do not incur the same exponential blowup in grinding cost as their multi-layer cousins.
 
 \begin{tikzpicture}
 \begin{axis}[
@@ -372,9 +374,9 @@ The linear nature of the performance curves for these parameter sets indicate th
 \end{axis}
 \end{tikzpicture}
 
-The \textsf{SHRINCS} \cite{shrincs} stateless component uses SLH-DSA algorithms with a modified parameter set targeting a signature budget $q_s = 2^{40}$. \textsf{SHRINCS} hypertree parameters are very similar to those of SLH-DSA: The only difference between \textsf{SHRINCS} and \textsf{SLH-DSA-SHA2-128s} insofar as hypertree pruning is concerned is that the layer count $d$ is decreased by two in \textsf{SHRINCS}.
+The \textsf{SHRINCS} \cite{shrincs} stateless component uses a \sphincsplus parameter set targeting a signature budget $q_s = 2^{40}$. \textsf{SHRINCS} hypertree parameters are very similar to those of SLH-DSA-SHA2-128s. The only difference between \textsf{SHRINCS} and \textsf{SLH-DSA-SHA2-128s} insofar as hypertree pruning is concerned is that the layer count $d$ is decreased by two in \textsf{SHRINCS}.
 
-The result seems to support the conjecture that hypertrees of fewer layers are more amenable to pruning. We believe this is likely due to the exponent $d$ TODO
+The improved pruning performance curve of \textsf{SHRINCS} with only this minor change seems to support our conjecture that hypertrees of fewer layers are generally more amenable to pruning.
 
 \begin{tikzpicture}
 \begin{axis}[
