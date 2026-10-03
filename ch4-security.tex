@@ -217,7 +217,7 @@ This indicates that simply scaling $q_s$ by $v$ may leave some signature budget 
 
 Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using bisection, or Newton-Raphson. In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets. We give a more detailed description of how to compute $u$ in \appref{appendix:sig-budget}.
 
-Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS).
+Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS), which we prove in the following section.
 
 \subsection{Security Reduction}
 \label{s4:reduction}
@@ -244,8 +244,6 @@ Let $\mathcal A$ be a EUF-CMA adversary against SPHINCS$^+_p$. $\mathcal A$ is g
 
 Let $\mathsf{SIG}[0:n]$ denote slicing the leading $n$-bit randomizer $\mathbf{R} \in \{0, 1\}^n$ from a signature $\mathsf{SIG} \in \mathcal S$.
 
-% Let $f_\mathbf{PK}: \mathcal S \times \{0, 1\}^* \to Z_{2^h}$ be the function which returns the FTS address a given signature uses when validated on a given message under $\mathbf{PK}$, i.e. taking only the $\mathrm{idx}$ output of $\hmsg$.
-
 \bigskip
 
 We now show how to use $\mathcal A$ to construct an EUF-CMA adversary for standard (unpruned) \sphincsplus which also runs in time $T$ and succeeds with probability $\epsilon$.
@@ -264,8 +262,6 @@ We now show how to use $\mathcal A$ to construct an EUF-CMA adversary for standa
 \end{itemize}
 
 We answer each of the adversary's signing queries by rejection sampling the outputs of $\mathcal O_\mathbf{SK}$ until it signs with one of the leaves which have \emph{not} been marked as ``pruned", i.e. until the signature selects an $\mathrm{idx} \not \in \theta$.
-
-% For a message $M_i$ chosen by the attacker, let $\mathcal S_{M_i} \subset \mathcal S$ denote the set of all possible signatures valid on $M_i$ under $\mathbf{PK}$. We assume invoking the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M_i)$ is equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M_i}$.
 
 \textcolor{red}{Given the PQ-ITSR assumption on $\hmsg$, a random signature $\mathsf{SIG} \rand \mathcal S_{M_i}$ lands on a given FTS address with probability $\frac{1}{2^h}$.}
 
@@ -289,8 +285,9 @@ We thus find that any adversary $\mathcal A$ capable of producing a forgery on a
 
 We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same generic security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
 
-That deterministic signing cannot be broken using this reduction seems only to be an artifact of the simplistic approach we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the actual $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
+We stress that we only prove security for hypertree pruning with adjusted signature budget $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the signature budget adjustment derived in \secref{s4:itsr}, due to the unaccounted factor $u > 1$.
 
+This, and the fact that deterministic signing cannot be broken using this reduction seem only to be artifacts of the simplistic proof technique we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the actual $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
 
 \subsection{Signer Compatibility}
 
