@@ -73,6 +73,9 @@ def compute_sigma(leaves, a, k, sigs, tsec):
   sigma += min(0, 1 - done)
   return sigma
 
+
+#### Pruning analysis
+
 # Pr[attacker H_msg call is covered by `sigs` FORS signatures among `leaves * v` keys]
 def pruning_sigma(leaves, v, a, k, sigs, tsec):
   return compute_sigma(round(leaves * v), a, k, sigs, tsec) * v
@@ -114,6 +117,7 @@ def find_u(leaves, r, v, a, k, min_u, maxsigs, tsec):
   f = lambda u: pruning_sigma(leaves, v, a, k, round(u * v * maxsigs), tsec) - default
   min_u, max_u = bracket_root(min_u, Decimal(1.05), f)
   return bisect_root(min_u, max_u, 32, f, threshold=1 / Decimal(2**(tsec + 20)))
+
 
 # h', d, w, len, a, k, q_s, lambda
 PARAMETER_SET_GROUPS = {
@@ -174,12 +178,19 @@ def generate_table_rows(psets):
       sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
 
       print(
-        'rate = %.3f, v = 2**%.2f leaves = 2**%.2f budget = 2**%.6f sigma = 2**%.4f u = %.3f' %
+        'rate = %.3f: v = 2**%.2f leaves = 2**%.2f budget = 2**%.6f sigma = 2**%.4f u = %.3f' %
         (r, log2(v), log2(leaves * v), log2(u * v * maxsigs), log2(sigma), u)
       )
       assert sigma <= default or abs(sigma - default) < (1 / Decimal(2**(tsec + 20)))
       rows[i + 1][j + 1] = '%.6f' % log2(maxsigs_modified)
+
+    x_infl = 1 - Decimal(1/(w*l*2**h))**Decimal(1/(d+1))
+    v = Decimal(1 - x_infl)**d
+    u = find_u(leaves, x_infl, v, a, k, Decimal(1.0), maxsigs, tsec)
+    maxsigs_modified = round(u * v * maxsigs)
+    print('x_infl = %.6f budget = 2**%.6f' % (x_infl, log2(maxsigs_modified)))
     print()
+
   return rows
 
 
