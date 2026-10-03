@@ -527,3 +527,211 @@ The signing and verification cost for these parameter sets is often significantl
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+
+\subsection{Analysis}
+
+There seem to be many metrics to consider when judging the "pruning-friendliness" of a \sphincsplus parameter set.
+
+One is the relative change in signing cost over the unpruned signer, at a given balanced pruning rate $x$.
+
+\begin{equation}
+  \frac{C_{S^\text{bal}} (x)}{C_{S^\text{bal}} (0)}
+\end{equation}
+
+Every parameter set can be compared on this scale.
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = Balanced Pruning - Relative Signing Costs,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {\(\frac{C_{S^\text{bal}}(x)}{C_{S^\text{bal}}(0)}\)},
+    legend pos = south west,
+    legend style = {font = \tiny},
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 2,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+      csbal_rel(\x,\h,\d,\w,\l)= csbal(\x, \h, \d, \w, \l) / csbal(0, \h, \d, \w, \l);
+    },
+]
+\addplot [
+    domain=0:0.9,
+    samples=100,
+    color=red,
+]
+{csbal_rel(x, 9, 7, 16, 35)};
+\addlegendentry{SLH-DSA 128s/192s}
+
+\addplot [
+    domain=0:0.5,
+    samples=100,
+    color=green,
+]
+{csbal_rel(x, 3, 22, 16, 35)};
+\addlegendentry{SLH-DSA 128f/192f}
+
+\addplot [
+    domain=0:0.88,
+    samples=100,
+    color=blue,
+]
+{csbal_rel(x, 8, 8, 16, 35)};
+\addlegendentry{SLH-DSA 256s}
+
+\addplot [
+    domain=0:0.6,
+    samples=100,
+    color=black,
+]
+{csbal_rel(x, 4, 17, 16, 35)};
+\addlegendentry{SLH-DSA 256f}
+
+\addplot [
+    domain=0:0.96,
+    samples=300,
+    color=orange,
+]
+{csbal_rel(x, 9, 5, 16, 35)};
+\addlegendentry{\textsf{SHRINCS} Stateless}
+
+\addplot [
+    domain=0:0.999,
+    samples=300,
+    color=yellow,
+]
+{csbal_rel(x, 15, 3, 256, 18)};
+\addlegendentry{\textsf{rls128gp1/rls128gp2}}
+
+\addplot [
+    domain=0:0.999,
+    samples=300,
+    color=cyan,
+]
+{csbal_rel(x, 14, 3, 256, 18)};
+\addlegendentry{\textsf{rls128gp3}}
+\end{axis}
+\end{tikzpicture}
+
+The relative speedup appears to be linear with a common slope of $-1$. The parameter sets' relative signing cost curves only diverge meaningfully beyond their inflection points. Accordingly, we have omitted the SP 800-230 SLH-DSA parameter sets from the above graph, as their curve is a featureless line with no inflection point, and graphing it would only serve to clutter the other curves.
+
+On the merit of relative signing speedups, we observe that parameter sets with low $d$ (fewer hypertree layers) generally fare better under more severe pruning, as their inflection points are deferred to higher balanced pruning rates, and so more (relative) signing performance can be squeezed out of pruning.
+
+\bigskip
+
+Another enlightening metric is the relative change in secure signature budget.
+
+\begin{equation}
+  u \left( 1 - x \right)^d
+\end{equation}
+
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = Balanced Pruning - Relative Signature Budgets,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {$\frac{q_s'}{q_s} = u q_s (1 - x)^d$},
+    legend pos = outer north east,
+    legend style = {font = \tiny},
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 1,
+    grid = major,
+    grid style = dashed
+]
+
+\addplot+[no markers, color=red] table[
+  col sep = comma,
+  y = slh_dsa_128s
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 128s/192s}
+
+\addplot+[no markers, color=green] table[
+  col sep = comma,
+  y = slh_dsa_128f
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 128f/192f}
+
+\addplot+[no markers, color=blue] table[
+  col sep = comma,
+  y = slh_dsa_256s
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 256s}
+
+\addplot+[no markers, color=black] table[
+  col sep = comma,
+  y = slh_dsa_256f
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 256f}
+
+\addplot+[no markers, color=red, dashed] table[
+  col sep = comma,
+  y = slh_dsa_128_24
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 128-24}
+
+\addplot+[no markers, color=green, dashed] table[
+  col sep = comma,
+  y = slh_dsa_192_24
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 192-24}
+
+\addplot+[no markers, color=blue, dashed] table[
+  col sep = comma,
+  y = slh_dsa_256_24
+] {tables/relative.csv};
+\addlegendentry{SLH-DSA 256-24}
+
+\addplot+[no markers, color=orange] table[
+  col sep = comma,
+  y = shrincs
+] {tables/relative.csv};
+\addlegendentry{\textsf{SHRINCS} stateless}
+
+\addplot+[no markers, color=yellow, dotted, thick] table[
+  col sep = comma,
+  y = rls128gp1
+] {tables/relative.csv};
+\addlegendentry{rls128gp1}
+
+\addplot+[no markers, color=cyan, dotted, thick] table[
+  col sep = comma,
+  y = rls128gp2
+] {tables/relative.csv};
+\addlegendentry{rls128gp2}
+
+\addplot+[no markers, color=magenta, dotted, thick] table[
+  col sep = comma,
+  y = rls128gp3
+] {tables/relative.csv};
+\addlegendentry{rls128gp3}
+
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+The RLS general purpose parameter sets appear significantly more resistant to signature budget decay at moderate to high pruning rates, compared to other parameter sets. This seems to be wholly due to the factor $u$, which grows much larger than for other parameter sets. If we use only the provable security bound at $u = 1$, the RLS curves would fall on the opposite side of the curves for the SP 800-230 parameter sets, much closer to the FIPS-205 parameter sets and \textsf{SHRINCS}.
+
+We hypothesize this to be due to the relative disparity between the signature budget and hypertree size for RLS parameter sets. The RLS general-purpose parameter sets target a signature budget of $2^{30}$, while most have over $2^{42}$ FTS leaves before pruning. After pruning, even of high rates like $x = 0.75$, the signature budget remains significantly smaller than the number of unpruned FTS leaves, and so less adjustment is needed to keep the same security level.
+
+However, this is clearly not the only requirement for pruning-friendliness, as \textsf{SHRINCS} also has a much larger FTS leaf count ($2^{45}$) than signature budget $2^{40}$, and yet its budget decays much faster than RLS.
+
+We leave a full investigation into pruning friendliness as open work, and content ourselves with this empirical survey as the primary contribution of this section.
+
+\subsection{Other Applications}
+
+Thus far, we have described hypertree pruning as a signer-side optimization to reduce signing or key-generation cost. However, hypertree pruning can be useful for more than just performance optimization.
+
+In the \textsf{PRAWNS} hash-based threshold signature scheme \cite{prawns}, a trusted dealer distributes shares of an XMSS keypair by publishing ciphertexts to an untrusted combiner. One ciphertext is published for every node in the XMSS tree, each encrypted under the same context-aware threshold PRF key. The shares of the threshold PRF can then be used to reconstruct decryption keys, and recover plaintexts which constitute an XMSS signature. To achieve this construction, the dealer must derive and publish a large collection of ciphertexts, linear in the size of the XMSS tree.
+
+A naive attempt to apply \textsf{PRAWNS} to the SPHINCS framework (by encrypting FTS keys instead of OTS keys) will quickly find that the immense computation and bandwidth costs of constructing and encrypting the entire hypertree make this infeasible, even for smaller hypertree parameters like \textsf{SLH-DSA-SHA2-128-24}. One must first reduce the parameters so severely that non-threshold signers would be easily in danger of overuse.
+
+We suspect that hypertree pruning could bring some \sphincsplus parameter sets into the range of feasibility for use with \textsf{PRAWNS}, or at least a \textsf{PRAWNS}-like construction. When a bottom-layer FTS leaf is pruned, this leaf would no longer need to be generated or encrypted by the \textsf{PRAWNS} trusted dealer, reducing bandwidth and computation costs. If the parameter set is "pruning-friendly" enough (e.g. such as \textsf{SLH-DSA-SHA2-128-24}), then a trusted dealer could construct a threshold key with a signature budget fixed according to the amount of bandwidth, compute power, or storage space available at setup time.
+
+We leave this concept open as work for future research, but note it here to stress that hypertree pruning clearly has utility beyond optimizing signers for a fixed verifier.
