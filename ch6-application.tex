@@ -298,28 +298,34 @@ The linear nature of the performance curves for these parameter sets indicate th
     title = SP 800-230 Balanced Pruning - Signature Budget,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\log_2 \left( q_s' = q_s (1 - x)^d \right)$},
+    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
     legend pos = south west,
     xmin = 0,
     xmax = 1,
     ymin = 0,
     ymax = 24,
     grid = major,
-    grid style = dashed,
-    declare function={
-      new_q(\x,\qs,\d)= log2(\qs * (1 - \x)^(\d));
-    },
+    grid style = dashed
 ]
-\addplot [
-    domain=0:1,
-    samples=300,
-    color=red,
-]
-{new_q(x, 2^24, 1)};
-\addlegendentry{128-24/192-24/256-24}
+\addplot+[no markers, color=red] table[
+  col sep = comma,
+  y = slh_dsa_128_24
+] {tables/sp800_230.csv};
+\addlegendentry{128-24}
+
+\addplot+[no markers, color=blue] table[
+  col sep = comma,
+  y = slh_dsa_192_24
+] {tables/sp800_230.csv};
+\addlegendentry{192-24}
+
+\addplot+[no markers, color=green] table[
+  col sep = comma,
+  y = slh_dsa_256_24
+] {tables/sp800_230.csv};
+\addlegendentry{256-24}
 \end{axis}
 \end{tikzpicture}
-
 
 
 \subsubsection{\textsf{SHRINCS}}
@@ -353,7 +359,6 @@ The linear nature of the performance curves for these parameter sets indicate th
   only marks,
   mark = ball,
   mark size = 2pt,
-  % point meta = explicit symbolic,
   nodes near coords,
   every node near coord/.style={
       anchor=south,
@@ -376,24 +381,19 @@ The result seems to support the conjecture that hypertrees of fewer layers are m
     title = \textsf{SHRINCS} Balanced Pruning - Signature Budget,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\log_2 \left( q_s' = q_s (1 - x)^d \right)$},
-    legend pos = north east,
+    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
+    legend pos = south west,
     xmin = 0,
     xmax = 1,
     ymin = 0,
     ymax = 40,
     grid = major,
-    grid style = dashed,
-    declare function={
-      new_q(\x,\qs,\d)= log2(\qs * (1 - \x)^(\d));
-    },
+    grid style = dashed
 ]
-\addplot [
-    domain=0:1,
-    samples=200,
-    color=red,
-]
-{new_q(x, 2^40, 5)};
+\addplot+[no markers, color=red] table[
+  col sep = comma,
+  y = shrincs
+] {tables/shrincs.csv};
 \addlegendentry{\textsf{SHRINCS} Stateless}
 
 \addplot[
@@ -406,7 +406,121 @@ The result seems to support the conjecture that hypertrees of fewer layers are m
       font=\scriptsize,
   }
 ] coordinates {
-  (0.876853, 24.89)
+  (0.876853, 29.477128)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+
+\subsubsection{RLS}
+
+The Relatively Little Signatures (RLS) project \cite{rls} focuses on smaller signature size for both code-signing (CS) and general purpose (GP) contexts. In this survey we assess RLS general purpose parameter sets.
+
+The signing and verification cost for these parameter sets is often significantly higher than standard SLH-DSA, but it turns out the GP parameter sets are remarkably friendly to pruning.
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = \textsf{RLS} Balanced Pruning - Signing Cost,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {\(C_{S^\text{bal}}(x)\)},
+    legend pos = north west,
+    xmin = 0,
+    xmax = 1,
+    ymin = 0,
+    ymax = 600000000,
+    grid = major,
+    grid style = dashed,
+    declare function={
+      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+    },
+]
+\addplot [
+    domain=0:0.999,
+    samples=300,
+    color=purple,
+]
+{csbal(x, 15, 3, 256, 18)};
+\addlegendentry{\textsf{rls128gp1/rls128gp2}}
+
+\addplot [
+    domain=0:0.999,
+    samples=300,
+    color=green,
+]
+{csbal(x, 14, 3, 256, 18)};
+\addlegendentry{\textsf{rls128gp3}}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  nodes near coords,
+  every node near coord/.style={
+      font=\tiny,
+      yshift=3pt,
+      /utils/exec={%
+        \ifnum\coordindex=0
+          \pgfkeysalso{anchor=south east}% first point: up-left
+        \else
+          \pgfkeysalso{anchor=south west}% second point: up-right
+        \fi
+      }
+  }
+] coordinates {
+  (0.990979, 5448561)
+  (0.989272, 3239733)
+};
+\addlegendentry{$x_\text{infl}$}
+\end{axis}
+\end{tikzpicture}
+
+\begin{tikzpicture}
+\begin{axis}[
+    title = \textsf{RLS} Balanced Pruning - Signature Budget,
+    axis lines = left,
+    xlabel = \(x\) (pruning rate),
+    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
+    legend pos = south west,
+    xmin = 0,
+    xmax = 1,
+    ymin = 8,
+    ymax = 32,
+    grid = major,
+    grid style = dashed
+]
+\addplot+[no markers, color=red] table[
+  col sep = comma,
+  y = rls128gp1
+] {tables/rls.csv};
+\addlegendentry{rls128gp1}
+
+\addplot+[no markers, color=blue] table[
+  col sep = comma,
+  y = rls128gp2
+] {tables/rls.csv};
+\addlegendentry{rls128gp2}
+
+\addplot+[no markers, color=green] table[
+  col sep = comma,
+  y = rls128gp3
+] {tables/rls.csv};
+\addlegendentry{rls128gp3}
+
+\addplot[
+  only marks,
+  mark = ball,
+  mark size = 2pt,
+  nodes near coords,
+  every node near coord/.style={
+      anchor=north east,
+      font=\scriptsize,
+  }
+] coordinates {
+  (0.990979, 24.510620)
+  (0.990979, 23.894700)
+  (0.989272, 23.007372)
 };
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
