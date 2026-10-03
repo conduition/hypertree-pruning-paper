@@ -149,7 +149,6 @@ TODO: graphs for signature budgets should also account for hidden grinding facto
   only marks,
   mark = ball,
   mark size = 2pt,
-  % point meta = explicit symbolic,
   nodes near coords,
   every node near coord/.style={
       anchor=south,
@@ -223,75 +222,6 @@ TODO: graphs for signature budgets should also account for hidden grinding facto
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
-
-% \begin{tikzpicture}
-% \begin{axis}[
-%     title = SLH-DSA Balanced Pruning - Signature Budget,
-%     axis lines = left,
-%     xlabel = \(x\) (pruning rate),
-%     ylabel = {$\log_2 \left( q_s' = q_s (1 - x)^d \right)$},
-%     legend pos = south west,
-%     xmin = 0,
-%     xmax = 1,
-%     ymin = 0,
-%     ymax = 64,
-%     grid = major,
-%     grid style = dashed,
-%     declare function={
-%       new_q(\x,\qs,\d)= log2(\qs * (1 - \x)^(\d));
-%     },
-% ]
-% \addplot [
-%     domain=0:1,
-%     samples=200,
-%     color=red,
-% ]
-% {new_q(x, 2^64, 7)};
-% \addlegendentry{128s/192s}
-
-% \addplot [
-%     domain=0:1,
-%     samples=200,
-%     color=green,
-% ]
-% {new_q(x, 2^64, 22)};
-% \addlegendentry{128f/192f}
-
-% \addplot [
-%     domain=0:1,
-%     samples=200,
-%     color=blue,
-% ]
-% {new_q(x, 2^64, 8)};
-% \addlegendentry{256s}
-
-% \addplot [
-%     domain=0:1,
-%     samples=200,
-%     color=black,
-% ]
-% {new_q(x, 2^64, 17)};
-% \addlegendentry{256f}
-
-% \addplot[
-%   only marks,
-%   mark = ball,
-%   mark size = 2pt,
-%   nodes near coords,
-%   every node near coord/.style={
-%       anchor=north east,
-%       font=\scriptsize,
-%   }
-% ] coordinates {
-%   (0.792117, 48.14)
-%   (0.306177, 52.4)
-%   (0.732660, 48.77)
-%   (0.396847, 51.6)
-% };
-% \addlegendentry{$x_\text{infl}$}
-% \end{axis}
-% \end{tikzpicture}
-
 
 The 128-bit and 192-bit SLH-DSA parameter sets differ in FORS parameters, but their hypertree parameters are identical. As a result, the relative effect of hypertree pruning on their performance and security is largely the same across both parameter sets. We have grouped such equivalent pruning performance curves together for 128-bit and 192-bit parameter sets.
 
