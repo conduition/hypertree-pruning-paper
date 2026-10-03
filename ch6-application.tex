@@ -80,6 +80,12 @@ Additional parameter sets not surveyed here can be found in \cite{smaller_sphinc
 
 \medskip
 
+\subsection{Root Tree Pruning}
+
+We note that for all parameter sets including those above, by pruning $p < 2^{h'}$ root tree OTS leaves, the speed of key-generation can be improved by a factor of $\frac{2^{h'}}{2^{h'} - p}$, as shown in \secref{sec:5}. For security, the signature budget $q_s$ must be multiplied by a factor $u \left( \frac{2^{h'} - p}{2^{h'}} \right)$ where $u \ge 1$, as described in \secref{sec:4}.
+
+For the remainder of this section we focus on the more subtle and interesting question of applying the balanced pruning strategy from \secref{s5:optimal-strat} to these real-world parameter sets.
+
 \subsection{Visualizations}
 
 In this section, we graph the signing cost function $C_{S^\text{bal}}$ derived in \secref{s5:cost-analysis} for balanced pruning when applied to the well-known \sphincsplus parameter sets listed above.
