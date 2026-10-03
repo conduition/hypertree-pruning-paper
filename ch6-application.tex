@@ -115,8 +115,6 @@ The signing cost graphs are denominated in hash function evaluations - lower cos
     grid style = dashed,
     declare function={
       csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
-      % ht_cost(\h,\d,\w,\l)=\w * \l * \d * 2^(\h);
-      % x_infl(\h,\d,\w,\l)=1 - (\d / ht_cost(\h,\d,\v,\l))^(1/(\d + 1));
     },
 ]
 \addplot [
