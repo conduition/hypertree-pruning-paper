@@ -83,6 +83,7 @@ To argue pruned \sphincsplus is secure against FTS forgery, we must analyze the 
 We begin by reviewing the relevant probabilities used in the \sphincsplus framework, and then examine how pruning affects these probabilities.
 
 \subsubsection{FTS Forgery}
+\label{s4:fts-forgery}
 
 Let $P_{\text{forge}}(\gamma)$ be the probability the FTS scheme admits a forgery on a random message after exactly $\gamma$ honest signatures under the same key. For the FORS FTS subscheme used in \sphincsplus, with $k$ trees of height $a$, we have
 
@@ -93,6 +94,7 @@ P_{\text{forge}}(\gamma) = \left(1- \left(1-\frac{1}{2^a}\right)^\gamma \right)^
 In \cite{sphincs+}, this probability for FORS is derived and written as $\text{DarkSide}_r^k$; See section 5, ``Generic attacks against ITSR". For other FTS schemes, this probability may vary.
 
 \subsubsection{FTS Leaf Selection}
+\label{s4:fts-leaf-selection}
 
 The chance that one of $b$ FTS leaves is selected for exactly $\gamma$ signatures after $q_s$ total queries is the binomial probability of $\gamma$ successes after $q_s$ trials with a per-trial success rate of $\frac{1}{b}$. \cite{sphincs+}
 
@@ -103,6 +105,7 @@ P_\text{select}(b, q_s, \gamma) = \binom{q_s}{\gamma} \left( 1 - \frac{1}{b} \ri
 Note that in \sphincsplus, the number of FTS keys $b$ is typically a large integer ($b \gg 2^{16}$), so the $\left(\frac{1}{b}\right)^\gamma$ factor quickly diminishes the probability to near zero as $\gamma$ increases.
 
 \subsubsection{\sphincsplus Forgery}
+\label{s4:sphincs-forgery}
 
 After $q_s$ signatures distributed randomly among $b$ FTS keys, the probability that a further randomly sampled FTS signature is covered by all previous signatures is the sum of $P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma)$ ranging over all values of $\gamma \in \{1, 2, 3, ..., q_s\}$. We denote this as $P_\text{cover}$.
 
@@ -127,6 +130,7 @@ The commonly referenced bit-security level against generic FORS forgery of a \sp
 bits.
 
 \subsubsection{Pruning Forgery}
+\label{s4:pruning-forgery}
 
 Let $\mathbf{PK}$ be a pruned \sphincsplus public key, whose bottom-layer has exactly $b$ OTS leaves, $p$ of which are pruned. The signer has issued exactly $q_s$ signatures under $\mathbf{PK}$.
 
