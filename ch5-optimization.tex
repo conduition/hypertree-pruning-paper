@@ -179,9 +179,7 @@ If we prune another leaf from the root tree, we will prune $2^{h - h'}$ bottom-l
 
 Let us explore if we pruned a leaf from the 2nd-to-top layer. Since we already pruned one leaf from the root tree, there are now only $2^{h'} - 1$ such unpruned XMSS trees remaining in the 2nd-to-top layer. Pruning a leaf of one such tree will prune $2^{h - 2 h'}$ bottom-layer leaves. Thus, pruning a leaf from each of the $2^{h'} - 1$ XMSS trees in the 2nd-to-top layer will result in removing $$ 2^{h - 2h'} \cdot (2^{h'} - 1) = 2^{h - h'} - 2^{h - 2h'} $$ bottom-layer leaves: \textbf{exactly $2^{h - 2h'}$ leaves fewer than if we had pruned the root tree again!}
 
-% This example further generalizes to lower layers too. For layer $i < d$, applying pruning TODO
-
-Therefore the optimal choice to minimize the number of pruned bottom-layer leaves (which minimizes the drawbacks of pruning) would be to leave the root tree as-is, and instead prune one of the lower-level XMSS layers, all of which are equivalent.
+Therefore the optimal choice to minimize the number of pruned bottom-layer leaves (which minimizes the drawbacks of pruning) would be to leave the root tree as-is, and instead prune one of the lower-level XMSS layers, all of which by the same logic have equivalent effects.
 
 If we prune an OTS leaf from the 2nd-to-top layer, then this same reasoning can be applied recursively to show the optimal follow-up is to prune a leaf from the 3rd-to-top XMSS layer, and then again with the 4th-to-top XMSS layer. This proceeds until we have pruned one leaf from every XMSS layer in the hypertree, whereupon every layer has the same number of leaves $2^{h'} - 1$, and we have acquired a $(2^{h'}-1)$-regular hypertree. We can then resume pruning from the top of the tree again following \hyperref[s5:root-first]{Rule \ref{s5:root-first}}, and repeat this procedure until we have pruned sufficiently to meet performance requirements.
 
