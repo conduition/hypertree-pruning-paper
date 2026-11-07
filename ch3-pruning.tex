@@ -79,6 +79,8 @@ A simple pragmatic choice would be the null hash, of all zero bytes. Using the n
 
 However, the null hash is also clearly identifiable, so if the signer would prefer their key's pruning properties to remain private, surrogates should also be \emph{distinct} (across all leaves) and \emph{indistinguishable} (from unpruned OTS public keys). We discuss other fingerprinting mitigations in more detail in \secref{sec:7}.
 
+We stress that in \secref{s4:reduction}, we only prove security for \emph{distinct, PRF-generated surrogates}, and so recommend pruning implementations follow the techniques used in \secref{sec:7} even if privacy is not a concern.
+
 \subsection{Hypertree Pruning}
 
 We examine how XMSS pruning can be applied to hypertrees.

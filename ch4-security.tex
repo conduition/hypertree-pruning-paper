@@ -345,6 +345,8 @@ Let $\mathbf{PRF}_K$ be a pseudo-random function with secret key $K$, used to ge
 
 Let $h$ be the height of the \sphincsplus hypertree.
 
+Let $\hmsg$ be a keyed hash function. Assume $\hmsg$ is PQ-ITSR \textcolor{red}{and selects FTS addresses randomly.}\footnote{The random selection of FTS addresses is not contained in the standard ITSR definition. Informally, this additional assumption requires that the adversary cannot bias the first $h$ bits of $\hmsg$, given the randomizer $R$ is indeed random.}
+
 Let $(\mathbf{PK}$, $\mathbf{SK})$ be a standard \sphincsplus public and secret key pair (no pruning).
 
 Let $\mathcal S$ be the space of \sphincsplus signatures valid under $\mathbf{PK}$.
@@ -353,7 +355,7 @@ For a message $M \in \{0, 1\}^*$, let $\mathcal S_M \subset \mathcal S$ denote t
 
 Let $\mathcal O_\mathbf{SK}: \{0, 1\}^* \to \mathcal S$ be a \emph{hedged} \sphincsplus signing oracle with full access to $\mathbf{SK}$. \textcolor{red}{In the \emph{hedged} signing mode of \sphincsplus, each signing call samples a randomizer $\mathbf R \rand \{0, 1\}^n$ uniformly at random. Since each $(\mathbf R, M)$ pair maps to exactly one valid signature in $\mathcal S_M$, then the outputs of the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M)$ are equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M}$.}
 
-Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}_K$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves.
+Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}_K$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves. Each surrogate position is encoded by a distinct tweak $T \in \mathcal T$, and the surrogate is computed as $\mathbf{PRF}_K(T)$.
 
 Let $\mathcal A$ be a EUF-CMA adversary against SPHINCS$^+_p$. $\mathcal A$ is given oracle access to a pruned SPHINCS$^+_p$ signer, making at most $q_s'$ queries to this oracle, and receives signatures on messages $\{M_1, M_2, ... M_{q_s'}\}$. $\mathcal A$ then runs for time $T$, after which it either outputs a valid \sphincsplus forgery $\mathsf{SIG} \in \mathcal S$ on a new message $M' \not \in \{M_1, M_2, ... M_{q_s'}\}$ with probability $\epsilon$, or else aborts.
 
@@ -378,7 +380,7 @@ We now show how to use $\mathcal A$ to construct an EUF-CMA adversary for standa
 
 We answer each of the adversary's signing queries by rejection sampling the outputs of $\mathcal O_\mathbf{SK}$ until it signs with one of the leaves which have \emph{not} been marked as ``pruned", i.e. until the signature selects an $\mathrm{idx} \not \in \theta$.
 
-\textcolor{red}{Given the PQ-ITSR assumption on $\hmsg$, a random signature $\mathsf{SIG} \rand \mathcal S_{M_i}$ lands on a given FTS address with probability $\frac{1}{2^h}$.}
+Given the random-FTS-address-selection assumption on $\hmsg$, a random signature $\mathsf{SIG} \rand \mathcal S_{M_i}$ lands on a given FTS address with probability $\frac{1}{2^h}$.
 
 Given that $|\theta| = p$, for each message $M_i$ adaptively chosen by the attacker, we thus have
 
@@ -400,7 +402,7 @@ We thus find that any adversary $\mathcal A$ capable of producing a forgery on a
 
 We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same generic security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
 
-We stress that we only prove security for hypertree pruning with adjusted signature budget $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the signature budget adjustment derived in \secref{s4:itsr}, due to the unaccounted factor $u > 1$.
+We stress that we only prove security for hypertree pruning with adjusted signature budget $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the signature budget adjustment derived in \secref{s4:itsr}, due to the restorative factor $u > 1$ not accounted for by this proof which comes from the adversary's grinding cost. We prove security only for distinct PRF-generated surrogates located in random positions, not for null or publicly-known surrogates in fixed positions.
 
 This, and the fact that deterministic signing cannot be broken using this reduction seem only to be artifacts of the simplistic proof technique we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the actual $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
 
