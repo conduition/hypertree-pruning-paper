@@ -20,13 +20,13 @@ Let $\mathcal T$ be the tweak space.
 
 Let $\mathbf{Th}$ be a tweakable hash function, as defined in \secref{s4:thf}.
 
-Let $\mathbf{PRF}: \mathcal T \times \{0, 1\}^n \to \{0, 1\}^n$ be a pseudo-random-function with $n$-bit outputs.
+Let $\mathbf{PRF}: \{0, 1\}^n \times \mathcal T \to \{0, 1\}^n$ be a pseudo-random-function with $n$-bit outputs.
 
 Generate a secret \emph{surrogate seed} $\mathbf{SK}.\mathsf{surr} \rand \{0, 1\}^n$.
 
 Derive the surrogate $l_i$ at position $T_i \in \mathcal T$ from the surrogate seed with $\mathbf{PRF}$.
 
-$$ l_i \leftarrow \mathbf{PRF}(T_i, \mathbf{SK}.\mathsf{surr}) $$
+$$ l_i \leftarrow \mathbf{PRF}(\mathbf{SK}.\mathsf{surr}, T_i) $$
 
 $\mathbf{SK}.\mathsf{surr}$ must be stored alongside (or derived deterministically from) the ordinary secret signing key seed.
 
@@ -58,9 +58,7 @@ Let $\mathsf{pos}: \{0, 1\}^n \times \mathbb Z_{2^{d h'}} \to \mathbb Z^p_{2^{h'
 
 $\mathsf{pos}$ must behave like a hash function: Its output must be indistinguishable from random, so that if each signer generates a random $\mathbf{SK}.\mathsf{surr}$, their surrogate positions throughout the hypertree will be unique to that keypair, deterministic, and unpredictable.
 
-This has a drawback though: $\mathsf{pos}$ must be invoked during the critical hot-loop of randomizer grinding (\secref{s3:grinding}), and its output must be checked against the output of $\hmsg$ when testing a randomizer candidate for viability. If $\hmsg$ routes through an OTS leaf whose index ought to be pruned (according to $\mathsf{pos}$), then that randomizer candidate must be rejected. If $\mathsf{pos}$ is constructed with a hash function, this multiplies the cost of grinding by a linear factor $d \cdot |\mathsf{pos}|$ where $|\mathsf{pos}|$ denotes the cost of evaluating $\mathsf{pos}$. Granted, some of the outputs of $\mathsf{pos}$ (e.g. on the root tree) can be cached, but still it may slow grinding by a reasonable amount.
-
-We leave open the possibility that there may exist more efficient surrogate position sampling algorithms.
+This has a drawback though: $\mathsf{pos}$ must be invoked during the critical hot-loop of randomizer grinding (\secref{s3:grinding}), and its output must be checked against the output of $\hmsg$ when testing a randomizer candidate for viability. If $\hmsg$ routes through an OTS leaf whose index ought to be pruned (according to $\mathsf{pos}$), then that randomizer candidate must be rejected. If $\mathsf{pos}$ is constructed with a hash function, \textcolor{red}{this multiplies the cost of grinding by a linear factor $d \cdot |\mathsf{pos}|$}\footnote{TODO: Actually we only need to compute $\mathsf{pos}$ once per tree routed through during grinding, and if $\mathsf{pos}$ indicates the leaf we route through in a tree is pruned, we don't need to evaluate $\mathsf{pos}$ at lower-level trees for this grinding candidate.} where $|\mathsf{pos}|$ denotes the hash evaluation cost of $\mathsf{pos}$.
 
 \subsection{Statistical Patterns}
 
