@@ -173,9 +173,27 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
   mark size = 2pt,
   nodes near coords,
   every node near coord/.style={
-      anchor=south,
       font=\tiny,
-      yshift=3pt
+      yshift=3pt,
+      /utils/exec={%
+        \ifnum\coordindex=0
+          \pgfkeysalso{anchor=south east}% 128f: up-left
+        \else\ifnum\coordindex=1
+          \pgfkeysalso{anchor=south west}% 192f: up-right
+        \else\ifnum\coordindex=2
+          \pgfkeysalso{anchor=south}% 256f: above
+        \else\ifnum\coordindex=3
+          \pgfkeysalso{anchor=south east}% 256s: up-left
+        \else\ifnum\coordindex=4
+          \pgfkeysalso{anchor=south}% 128s: above
+        \else
+          \pgfkeysalso{anchor=south west}% 192s: up-right
+        \fi
+        \fi
+        \fi
+        \fi
+        \fi
+      }
   }
 ] coordinates {
   (0.306177, 71492)
@@ -245,9 +263,27 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
   mark size = 2pt,
   nodes near coords,
   every node near coord/.style={
-      anchor=south,
       font=\tiny,
-      yshift=3pt
+      yshift=3pt,
+      /utils/exec={%
+        \ifnum\coordindex=0
+          \pgfkeysalso{anchor=south east}% 128f: up-left
+        \else\ifnum\coordindex=1
+          \pgfkeysalso{anchor=south west}% 192f: up-right
+        \else\ifnum\coordindex=2
+          \pgfkeysalso{anchor=south}% 256f: above
+        \else\ifnum\coordindex=3
+          \pgfkeysalso{anchor=south east}% 256s: up-left
+        \else\ifnum\coordindex=4
+          \pgfkeysalso{anchor=south}% 128s: above
+        \else
+          \pgfkeysalso{anchor=south west}% 192s: up-right
+        \fi
+        \fi
+        \fi
+        \fi
+        \fi
+      }
   }
 ] coordinates {
   (0.306177, 53.651676)
@@ -491,12 +527,11 @@ The signing and verification cost for these parameter sets is often significantl
   nodes near coords,
   every node near coord/.style={
       font=\tiny,
-      yshift=3pt,
       /utils/exec={%
         \ifnum\coordindex=0
-          \pgfkeysalso{anchor=south east}% first point: up-left
+          \pgfkeysalso{anchor=south,yshift=11pt}% first point: above
         \else
-          \pgfkeysalso{anchor=south west}% second point: up-right
+          \pgfkeysalso{anchor=south,yshift=3pt}% second point: just above
         \fi
       }
   }
@@ -546,8 +581,19 @@ The signing and verification cost for these parameter sets is often significantl
   mark size = 2pt,
   nodes near coords,
   every node near coord/.style={
-      anchor=north east,
+      anchor=east,
       font=\scriptsize,
+      xshift=-4pt,
+      /utils/exec={%
+        \ifnum\coordindex=0
+          \pgfkeysalso{yshift=6pt}% top: lifted up
+        \else\ifnum\coordindex=1
+          \pgfkeysalso{yshift=0pt}% middle
+        \else
+          \pgfkeysalso{yshift=-6pt}% bottom: pushed down
+        \fi
+        \fi
+      }
   }
 ] coordinates {
   (0.990979, 24.510620)
