@@ -152,7 +152,7 @@ P_\text{cover}^\text{prune}(b, p, q_s) &= \left(1 - \frac{p}{b}\right) \cdot P_\
 
 By setting $p = 0$, we may recover the definition of $P_\text{cover}$.
 
-By setting $p > 0$, we reduce the parameter $b$ passed to $P_\text{select}(b, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(b, p, q_s)$.
+By setting $p > 0$, we reduce the leaf count parameter ($b$) passed to $P_\text{select}(b, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(b, p, q_s)$.
 
 This means to adequately protect against forgery when $p > 0$, we must balance the probability by reducing $q_s$ by some factor $z$ such that
 
@@ -165,7 +165,7 @@ But how to determine $z$?
 \subsubsection{Approximating $P_\text{cover}$}
 \label{s4:pcover}
 
-We observe that if $b$ is large enough,\footnote{By empirical testing, $b > 256$ seems sufficient to ensure $P_\text{select}(b, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{b}\right)$ to within a negligible margin. TODO define this margin.} then $P_\text{select}(b, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{b}$.
+We observe that if $b$ is large enough,\footnote{By empirical testing, $b > 256$ seems sufficient to ensure $P_\text{select}(b, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{b}\right)$ to within a negligible margin. \textcolor{red}{TODO define this margin!}} then $P_\text{select}(b, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{b}$.
 
 Let $P_\lambda : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\lambda = \frac{q_s}{b}$.
 
@@ -185,10 +185,10 @@ This means $P_\text{select}(b, q_s, \gamma)$ can be approximated by any sufficie
 Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{b}(\gamma) = P_\frac{v q_s}{v b}(\gamma)$, by scaling the inputs $q_s$ and $b$ of $P_\text{select}$ by a factor $v$. Provided $v b$ remains large enough, this closely approximates $P_\lambda(\gamma)$ and $P_\text{select}(b, q_s, \gamma)$.
 
 \begin{equation}
-  P_\text{select}\left(b, q_s, \gamma \right) \approx P_\text{select}\left(v b, v q_s, \gamma\right) \approx P_\lambda(\gamma)
+  P_\text{select}\left(v b, v q_s, \gamma\right) \approx P_\lambda(\gamma) \approx P_\text{select}\left(b, q_s, \gamma \right)
 \end{equation}
 
-$P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $b$ or $q_s$, so we can reconstruct a Poisson-ified approximation of $P_\text{cover}$:
+$P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $b$ or $q_s$, so we may reconstruct a Poisson-ified approximation of $P_\text{cover}$:
 
 \begin{align}
   P_\text{cover}(b, q_s)
@@ -210,7 +210,7 @@ It remains to account for the additional grinding probability factor $1 - \frac{
   &< P_\text{cover}(v b, v q_s) \approx P_\text{cover}(b, q_s)
 \end{align}
 
-This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional balancing factor $u$ at play.
+This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional factor $u \ge 1$ at play, which restores some of the signature budget that we lose scaling by $v$.
 
 \begin{align}
   P_\text{cover}^\text{prune}\left(b, p, u v q_s \right)
@@ -219,9 +219,113 @@ This indicates that simply scaling $q_s$ by $v$ may leave some signature budget 
   &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \lambda}(\gamma)
 \end{align}
 
-Unfortunately we found no closed form solution for $u$, but it can be solved for empirically on a case-by-case basis, e.g. using bisection, or Newton-Raphson. In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets. We give a more detailed description of how to compute $u$ in \appref{appendix:sig-budget}.
+We refer to $u$ as the \textbf{restorative cofactor}, and by empirical testing, it seems to vary widely between \sphincsplus parameter sets.
 
-Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$ (i.e. more secure against forgery than unpruned SPHINCS), which we prove in the following section.
+\subsubsection{Approximating $u$}
+\label{s4:approximating-u}
+
+Unfortunately we found no exact solution for $u$, but we can derive a conservative approximation quickly by solving a high-degree polynomial equation. Once this first-stage approximation is acquired, the exact value of $u$ can be solved for with higher-precision tools, if desired.
+
+We now show our technique for approximation of $u$ for pruned \sphincsplus with FORS.
+
+Recall the definition of the FORS forgery probability:
+
+\begin{equation}
+P_{\text{forge}}(\gamma) = \left(1 - \left(1-\frac{1}{2^a}\right)^\gamma \right)^k
+\end{equation}
+
+For convenience let $t = 2^a$ be the FORS per-tree leaf count. Expand the inner base $1 - \left(1-\frac{1}{t}\right)^\gamma$ using the binomial theorem.
+
+\begin{align}
+  1 - \left(1-\frac{1}{t}\right)^\gamma &= 1 - \sum_{i=0}^\gamma \binom{\gamma}{i} \left(\frac{-1}{t}\right)^i \\
+  &= 1 - \left( 1 - \frac{\gamma}{t} + \binom{\gamma}{2} \left(\frac{1}{t^2}\right) - \binom{\gamma}{3} \left(\frac{1}{t^3}\right) + ... \right) \\
+  &= \frac{\gamma}{t} - \binom{\gamma}{2} \left(\frac{1}{t^2}\right) + \binom{\gamma}{3} \left(\frac{1}{t^3}\right) - ...
+\end{align}
+
+Observe that when $\gamma \ll t$, the higher-order terms $\binom{\gamma}{i} \left(\frac{-1}{t}\right)^i$ with $i \ge 2$ are negligible, and so we may approximate by dropping them.
+
+\begin{align}
+  1 - \left(1-\frac{1}{t}\right)^\gamma &= \frac{\gamma}{t} - \overbrace{\binom{\gamma}{2} \left(\frac{1}{t^2}\right) + \binom{\gamma}{3} \left(\frac{1}{t^3}\right) - ...}^\text{negligible} \\
+  &\approx \frac{\gamma}{t}
+\end{align}
+
+This approximation carries an absolute error of at most
+
+\begin{align}
+  \binom{\gamma}{2} \left( \frac{1}{t^2} \right) &= \left(\frac{\gamma (\gamma - 1)}{2} \right) \left(\frac{1}{t^2}\right) \\
+  &= \frac{\gamma (\gamma - 1)}{2 t^2}
+\end{align}
+
+and a relative error of at most
+
+\begin{equation}
+  \frac{\frac{\gamma (\gamma - 1)}{2 t^2}}{\gamma / t} = \frac{\gamma - 1}{2t}
+\end{equation}
+
+which is tiny when $\gamma \ll t$. We stress that the error is always positive, so this \textbf{overestimates} the per-tree hit probability - Any estimates derived from this approximation will err on the conservative side.
+
+\medskip
+
+We may use this inner approximation to approximate $P_\text{forge}$.
+
+\begin{align}
+  P_{\text{forge}}(\gamma) &= \left(1 - \left(1-\frac{1}{t}\right)^\gamma \right)^k \\
+  P_{\text{forge}}(\gamma) &\approx \left(\frac{\gamma}{t}\right)^k
+\end{align}
+
+Plug this into our Poisson approximation of $P_\text{cover}$, recalling the Poisson PMF's event rate is $\lambda = \frac{q_s}{b}$.
+
+\begin{align}
+  P_\text{cover}(b, q_s) &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\lambda(\gamma) \\
+  &= \sum_{\gamma=1}^{q_s} \left(\frac{\gamma}{t}\right)^k \cdot \frac{e^{-\lambda} \lambda^\gamma}{\gamma !} \\
+  &= e^{-\lambda} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}
+\end{align}
+
+Note that $\sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}$ is exactly the first non-zero $q_s$ terms of the sum in Dobiński's formula for the $k$-th Touchard polynomial $T_k(x)$ \cite{touchard}, evaluated at the point $\lambda = \frac{q_s}{b}$.
+
+$$ T_k(\lambda) = e^{-\lambda} \sum_{\gamma=0}^\infty \gamma^k \cdot \frac{\lambda^\gamma}{\gamma!} $$
+
+The expanded coefficients of the Touchard polynomial $T_k$ are the \emph{Stirling numbers of the second kind}, denoted $\stirlingtwo{k}{i}$.
+
+$$ T_k(x) = \sum_{i = 0}^k \stirlingtwo{k}{i}\ x^i $$
+$$ \stirlingtwo{k}{j} = \frac{1}{j!} \sum_{i=0}^j (-1)^{j - i} \binom{j}{i} i^k $$
+
+We use this identity to express $P_\text{cover}$, acknowledging an additional (negligible) overestimation error picked up by adding the higher-order terms in the infinite series of Dobiński's formula. Note the $\gamma = 0$ term contributes nothing and is dropped.
+
+\begin{align}
+  \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}
+    &\approx e^\lambda \cdot T_k(\lambda)
+\end{align}
+
+Substituting into our approximation of $P_\text{cover}$.
+
+\begin{align}
+  P_\text{cover}(b, q_s) &\approx e^{-\lambda} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !} \\
+  &\approx e^{-\lambda} t^{-k} e^\lambda \cdot T_k(\lambda) \\
+  &= t^{-k} \cdot T_k(\lambda)
+\end{align}
+
+To estimate the restorative cofactor $u$, we solve the following equality, using the approximation for $P_\text{cover}$.
+
+\begin{equation}
+  v \cdot P_\text{cover}(v b, u v q_s) = P_\text{cover}(b, q_s)
+\end{equation}
+
+Recalling $\lambda = \frac{q_s}{b}$,
+
+\begin{align}
+  v \cdot t^{-k} \cdot T_k \left( \frac{u v q_s}{v b} \right) &= t^{-k} \cdot T_k \left( \frac{q_s}{b} \right) \\
+  v \cdot T_k(u \lambda) &= T_k(\lambda) \\
+  v \cdot T_k(u \lambda) - T_k(\lambda) &= 0
+\end{align}
+
+$k$, $v$ and $\lambda = \frac{q_s}{b}$ are fixed by the parameter set and pruning configuration, leaving a degree-$k$ polynomial $f(u) = v \cdot T_k(u \lambda) - T_k(\lambda)$. Solving for the smallest positive root $u \ge 1$ of $f$ gives a close approximation of the restorative cofactor.
+
+As $k \ge 5$ typically, the first-stage approximation for $u$ cannot be found analytically, but it can be found efficiently with empirical methods such as Newton-Raphson, and from there refined to greater precision with the true unapproximated $P_\text{cover}$ function.
+
+In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets. Some parameter sets (RLS) with higher pruning degrees give $u > 10000$.
+
+Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$, i.e. at least as secure against forgery than unpruned SPHINCS, which we prove in the following section.
 
 \subsection{Security Reduction}
 \label{s4:reduction}

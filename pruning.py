@@ -109,7 +109,7 @@ def bracket_root(min_x, step_rate, f):
     y = z
     z = f(max_x)
 
-# Find the cofactor `u` such that pruned security on `leaves * v` leaves after
+# Find the restorative cofactor `u` such that pruned security on `leaves * v` leaves after
 # `u * v * maxsigs` is equivalent to security on `leaves` after `maxsigs` signatures.
 # Uses a bracket-then-bisect search technique.
 def find_u(leaves, r, v, a, k, min_u, maxsigs, tsec):
