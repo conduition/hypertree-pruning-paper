@@ -188,7 +188,8 @@ def generate_table_rows(psets):
     v = Decimal(1 - x_infl)**d
     u = find_u(leaves, x_infl, v, a, k, Decimal(1.0), maxsigs, tsec)
     maxsigs_modified = round(u * v * maxsigs)
-    print('x_infl = %.6f budget = 2**%.6f' % (x_infl, log2(maxsigs_modified)))
+    sign_cost = w * l * d * 2**h * (1 - x_infl) + (1 - x_infl)**(-d)
+    print('x_infl = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_infl, log2(maxsigs_modified), sign_cost))
     print()
 
   return rows

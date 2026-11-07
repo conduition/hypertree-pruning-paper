@@ -125,7 +125,15 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     color=red,
 ]
 {csbal(x, 9, 7, 16, 35)};
-\addlegendentry{128s/192s}
+\addlegendentry{128s}
+
+\addplot [
+    domain=0:0.9,
+    samples=100,
+    color=violet,
+]
+{csbal(x, 9, 7, 16, 51)};
+\addlegendentry{192s}
 
 \addplot [
     domain=0:0.5,
@@ -133,14 +141,22 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     color=green,
 ]
 {csbal(x, 3, 22, 16, 35)};
-\addlegendentry{128f/192f}
+\addlegendentry{128f}
+
+\addplot [
+    domain=0:0.5,
+    samples=100,
+    color=magenta,
+]
+{csbal(x, 3, 22, 16, 51)};
+\addlegendentry{192f}
 
 \addplot [
     domain=0:0.88,
     samples=100,
     color=blue,
 ]
-{csbal(x, 8, 8, 16, 35)};
+{csbal(x, 8, 8, 16, 67)};
 \addlegendentry{256s}
 
 \addplot [
@@ -148,7 +164,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=black,
 ]
-{csbal(x, 4, 17, 16, 35)};
+{csbal(x, 4, 17, 16, 67)};
 \addlegendentry{256f}
 
 \addplot[
@@ -162,10 +178,12 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
       yshift=3pt
   }
 ] coordinates {
-  (0.792117, 476832)
   (0.306177, 71492)
-  (0.732660, 344932)
-  (0.396847, 97276)
+  (0.317441, 102482)
+  (0.418218, 179617)
+  (0.751269, 614337)
+  (0.792118, 476832)
+  (0.801674, 662873)
 };
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
@@ -189,13 +207,25 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
   col sep = comma,
   y = slh_dsa_128s
 ] {tables/slh_dsa.csv};
-\addlegendentry{128s/192s}
+\addlegendentry{128s}
+
+\addplot+[no markers, color=violet] table[
+  col sep = comma,
+  y = slh_dsa_192s
+] {tables/slh_dsa.csv};
+\addlegendentry{192s}
 
 \addplot+[no markers, color=green] table[
   col sep = comma,
   y = slh_dsa_128f
 ] {tables/slh_dsa.csv};
-\addlegendentry{128f/192f}
+\addlegendentry{128f}
+
+\addplot+[no markers, color=magenta] table[
+  col sep = comma,
+  y = slh_dsa_192f
+] {tables/slh_dsa.csv};
+\addlegendentry{192f}
 
 \addplot+[no markers, color=blue] table[
   col sep = comma,
@@ -203,7 +233,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
 ] {tables/slh_dsa.csv};
 \addlegendentry{256s}
 
-\addplot+[no markers, color=black] table[
+\addplot+[no markers, solid, color=black] table[
   col sep = comma,
   y = slh_dsa_256f
 ] {tables/slh_dsa.csv};
@@ -220,16 +250,16 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
       yshift=3pt
   }
 ] coordinates {
-  (0.792117, 50.016185)
   (0.306177, 53.651676)
-  (0.732660, 50.305197)
-  (0.396847, 53.144954)
+  (0.317441, 53.130915)
+  (0.418218, 52.359864)
+  (0.751269, 49.546441)
+  (0.792118, 50.016185)
+  (0.801674, 49.351291)
 };
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
-
-The 128-bit and 192-bit SLH-DSA parameter sets differ in FORS parameters, but their hypertree parameters are identical. As a result, the relative effect of hypertree pruning on their performance and security is largely the same across both parameter sets. We have grouped such equivalent pruning performance curves together for 128-bit and 192-bit parameter sets.
 
 The inflection points of the ``short" parameter sets appears around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
 
@@ -285,9 +315,9 @@ In no parameter sets is this more apparent than in the NIST additional parameter
   point meta = explicit symbolic,
   nodes near coords
 ] coordinates {
-  (0.999970, 67552)
+  (0.999970, 67553)
   (0.999970, 67054)
-  (0.999970, 66803)
+  (0.999970, 66804)
 };
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
@@ -472,7 +502,7 @@ The signing and verification cost for these parameter sets is often significantl
   }
 ] coordinates {
   (0.990979, 5448561)
-  (0.989272, 3239733)
+  (0.989272, 3239734)
 };
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
@@ -565,7 +595,15 @@ Every parameter set can be compared on this scale.
     color=red,
 ]
 {csbal_rel(x, 9, 7, 16, 35)};
-\addlegendentry{SLH-DSA 128s/192s}
+\addlegendentry{SLH-DSA 128s}
+
+\addplot [
+    domain=0:0.9,
+    samples=100,
+    color=violet,
+]
+{csbal_rel(x, 9, 7, 16, 51)};
+\addlegendentry{SLH-DSA 192s}
 
 \addplot [
     domain=0:0.5,
@@ -573,14 +611,22 @@ Every parameter set can be compared on this scale.
     color=green,
 ]
 {csbal_rel(x, 3, 22, 16, 35)};
-\addlegendentry{SLH-DSA 128f/192f}
+\addlegendentry{SLH-DSA 128f}
+
+\addplot [
+    domain=0:0.5,
+    samples=100,
+    color=magenta,
+]
+{csbal_rel(x, 3, 22, 16, 51)};
+\addlegendentry{SLH-DSA 192f}
 
 \addplot [
     domain=0:0.88,
     samples=100,
     color=blue,
 ]
-{csbal_rel(x, 8, 8, 16, 35)};
+{csbal_rel(x, 8, 8, 16, 67)};
 \addlegendentry{SLH-DSA 256s}
 
 \addplot [
@@ -588,7 +634,7 @@ Every parameter set can be compared on this scale.
     samples=100,
     color=black,
 ]
-{csbal_rel(x, 4, 17, 16, 35)};
+{csbal_rel(x, 4, 17, 16, 67)};
 \addlegendentry{SLH-DSA 256f}
 
 \addplot [
