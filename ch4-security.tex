@@ -36,6 +36,81 @@ A \emph{pseudorandom function} is a keyed function $\mathbf{PRF}: \{0, 1\}^n \ti
 
 \emph{Pseudorandom function security} (PRF-security) captures the (in)ability of an adversary to distinguish evaluations of $\mathbf{PRF}_K$ from those of a truly random function. The PRF-security game samples a key $K \rand \{0, 1\}^n$ and a hidden bit $b \rand \{0, 1\}$, and gives the adversary oracle access to a function $\mathcal{O}(\cdot)$ which is $\mathbf{PRF}_K(\cdot)$ if $b = 1$ and a purely random function $f(\cdot): \{0, 1\}^* \to \{0, 1\}^n$ if $b = 0$. The adversary queries $\mathcal{O}$ adaptively on any inputs of its choice, and outputs a guess bit $b'$. The adversary wins if he can identify the outputs of $\mathbf{PRF}_K$ from those of $f$ with better than random luck.
 
+\subsection{Pseudorandom Permutations}
+\label{s4:prp}
+
+In this section we show how to build an efficient surrogate predicate function, to deterministically shuffle the position of surrogates in an XMSS tree in a way that is efficient for access during randomizer grinding. This is needed for the reduction in \secref{s4:reduction}.
+
+The primitive we need is a keyed pseudorandom permutation on $\{0, 1\}^{h'}$.
+
+$$ \mathbf{PRP}: \{0, 1\}^n \times \{0, 1\}^{h'} \to \{0, 1\}^{h'} $$
+
+\begin{definition}[Pseudorandom Permutation]
+  Let $\mathcal P$ be the set of all permutations $f: \{0, 1\}^{h'} \to \{0, 1\}^{h'}$.
+
+  A function $\mathbf{PRP}: \{0, 1\}^n \times \{0, 1\}^{h'} \to \{0, 1\}^{h'}$ is a pseudorandom permutation iff:
+
+  \begin{itemize}
+    \item For any key $K \in \{0, 1\}^n$, $\mathbf{PRP}_K : \{0, 1\}^{h'} \to \{0, 1\}^{h'}$ is a bijection.
+    \item For any key $K \in \{0, 1\}^n$ and any bitstring $i \in \{0, 1\}^{h'}$, there is an efficient algorithm to compute $\mathbf{PRP}_K(i)$.
+    \item For any polynomial time distinguisher algorithm $\mathcal A$ given access to a PRP oracle, we have
+
+    $$ | \Pr \left[ \mathcal A^{\mathbf{PRP}_K}() = 1: K \rand \{0, 1\}^n \right] - \Pr \left[ \mathcal A^f() = 1 : f \rand \mathcal P \right] | < \mathsf{negl}(n) $$
+  \end{itemize}
+
+  $\mathbf{PRP}$ forms a \emph{family} of permutations, and sampling a key $K \rand \{0, 1\}^n$ selects a permutation $\mathbf{PRP}_K \in \mathbf{PRP}$.
+
+  We say that $\mathbf{PRP}$ is \emph{efficiently invertible} iff for any $K \in \{0, 1\}^n$ there exists an efficient algorithm to compute the inverse $\mathbf{PRP}_K^{-1}(\mathbf{PRP}_K(i)) = i$ for any $i \in \{0, 1\}^{h'}$.
+\end{definition}
+
+Written $\mathbf{PRP}_K(\cdot)$, a pseudorandom permutation bijectively maps between bit strings of $h'$ bits, such that the resulting permutation on the hypercube $\{0, 1\}^{h'}$ is indistinguishable from a random permutation unless the key $K$ is known. For the purpose of hypertree pruning, we interpret these bit strings as integers in $\mathbb Z_{2^{h'}}$.
+
+We derive the key $K \in \{0, 1\}^n$ pseudorandomly for every XMSS tree, e.g. via a PRF evaluated on a unique tweak $T \in \mathcal T$. This is so that every XMSS tree has a distinct permutation of surrogate positions.
+
+Let $p$ be the pruning degree. To identify if a specific OTS leaf at index $i \in \mathbb Z_{2^{h'}}$ must be pruned, we simply check if
+
+\begin{equation}
+  \mathbf{PRP}_K(i) < p
+\end{equation}
+
+By its properties as a permutation, $\mathbf{PRP}_K$ only returns a value less than $p$ for exactly $p$ inputs in $[0, 2^{h'})$, meaning it selects exactly $p$ surrogates, while admitting efficient random access.
+
+Each evaluation of $\mathbf{PRP}_K$ incurs a small $O(1)$ cost. During the randomizer grinding hot loop of pruned \sphincsplus, for each XMSS tree above the selected FTS candidate, we need only derive the PRP key $K$ and invoke $\mathbf{PRP}_K$ once on a single leaf position to determine whether the candidate's ancestor hypertree nodes are pruned.
+
+During signing, we must produce a bit-map
+
+\begin{equation}
+  B := \{ \mathbf{PRP}_K(i) < p \}_{i=0}^{2^{h'} - 1}
+\end{equation}
+
+of length $2^{h'}$. The zeros of $B$ indicate the positions of unpruned OTS keys, and the ones indicate the positions of surrogates. While $B$ need not be fully materialized in memory all at once, a naive implementation might assume we require $2^{h'}$ invocations of $\mathbf{PRP}_K$.
+
+However if $\mathbf{PRP}$ is \emph{efficiently invertible}, then we only need at most $\min \left( p, 2^{h'} - p \right)$ invocations.
+
+Interpret the bit-map $B$ as a little-endian integer $B < 2^{2^{h'}}$.
+
+\begin{equation}
+  B = \sum_{i = 0}^{2^{h'} - 1} 2^i \cdot \left( \mathbf{PRP}_K(i) < p \right)
+\end{equation}
+
+The contributing $p$ terms are those for which $\mathbf{PRP}_K(i) < p$, which we can enumerate in $p$ terms using the inverse PRP.
+
+\begin{equation}
+  B = \sum_{x = 0}^{p-1} 2^{\mathbf{PRP}_K^{-1}(x)}
+\end{equation}
+
+If $p \ge 2^{h' - 1}$, then we may compute $B$ more efficiently via the complement
+
+\begin{equation}
+  B = 2^{2^{h'}} - 1 - \sum_{x = p}^{2^{h'} - 1} 2^{\mathbf{PRP}_K^{-1}(x)}
+\end{equation}
+
+For a concrete primitive, we suggest a Feistel cipher \cite{feistel} instantiated with AES for the round function, which gives a concise and performant implementation with modern AES CPU intrinsics. For all realistic $h' \le 256$, AES provides enough random bits to preserve the security properties of Feistel at $O(1)$ cost. Alternatively one may instantiate a Feistel cipher with a secure PRF providing the round function.
+
+We note some outputs of $\mathbf{PRP}_K$ may be readily cached, such as those used for the root XMSS tree in \xmssmt and \sphincsplus.
+
+We leave open the possibility that there may exist more efficient surrogate predicate functions.
+
 \subsection{Security Notions}
 \label{s4:notions}
 
@@ -45,7 +120,7 @@ The security of \sphincsplus, proven more tightly in \cite{sphincs+proof}, deriv
 
 \emph{Post-quantum single-function, multi-target undetectability for distinct tweaks} (PQ-SM-DT-UD) captures the (in)ability of an adversary to distinguish an output of $\mathbf{Th}$ from truly random bits. The PQ-SM-DT-UD security game gives the adversary access to an oracle which outputs either an evaluation of $\mathbf{Th}$ on a random value or a purely random value, predicated on an honest coin flip $b \in \{0, 1\}$. The adversary can query this oracle up to $p$ times, and wins if he can distinguish the outputs of $\mathbf{Th}$ from the truly random outputs, with better than random luck.
 
- % \emph{Post-quantum single-function, multi-target decisional second-preimage resistance for distinct tweaks} (PQ-SM-DT-DSPR) captures the (in)ability of an adversary to distinguish whether a message and tweak pair hash to a value which has a second preimage in the domain of $\mathbf{Th}$, across a set of many target hashes. The security game is similar to that of PQ-SM-DT-TCR, except instead of being challenged to find a collision in the second stage, the adversary is challenged to find any query index $j$ among its $p$ target queries for which it can effectively predict whether $\mathbf{Th}(P, T_i, M_j)$ \emph{has} a second preimage, i.e. determine if there exists some $M' \ne M_j$ such that $\mathbf{Th}(P, T_j, M') = \mathbf{Th}(P, T_j, M_j)$ with better success than random chance.
+ \emph{Post-quantum single-function, multi-target decisional second-preimage resistance for distinct tweaks} (PQ-SM-DT-DSPR) captures the (in)ability of an adversary to distinguish whether a message and tweak pair hash to a value which has a second preimage in the domain of $\mathbf{Th}$, across a set of many target hashes. The security game is similar to that of PQ-SM-DT-TCR, except instead of being challenged to find a collision in the second stage, the adversary is challenged to find any query index $j$ among its $p$ target queries for which it can effectively predict whether $\mathbf{Th}(P, T_i, M_j)$ \emph{has} a second preimage, i.e. determine if there exists some $M' \ne M_j$ such that $\mathbf{Th}(P, T_j, M') = \mathbf{Th}(P, T_j, M_j)$ with better success than random chance.
 
 \emph{Post-quantum single-function, multi-target preimage resistance for distinct tweaks} (PQ-SM-DT-PRE) captures the (in)ability of an adversary to invert the hash function $\mathbf{Th}$. In the PQ-SM-DT-PRE security game, the adversary specifies $p \le |\mathcal T|$ distinct tweaks $\{T_1, T_2, ..., T_p\}$, and queries an oracle for evaluations $\{\mathbf{Th}(P, T_i, x_i)\}_{i=1}^p$ on unknown random preimages $\{x_1, x_2, ..., x_p\}$. The adversary is then given $P \in \mathcal P$ and challenged to produce a valid preimage $M$ and index $i$ such that $\mathbf{Th}(P, T_i, M) = \mathbf{Th}(P, T_i, x_i)$.
 
@@ -65,9 +140,9 @@ We observe that other notions PQ-SM-DT-UD, PQ-SM-DT-PRE, and PQ-SM-DT-DSPR are o
 
 PQ-SM-DT-TCR on the other hand is needed by \sphincsplus for all instances of $\mathbf{Th}$, because every node in the hypertree (including surrogates) are potential collision targets, and a successful attack on any target admits forgery.
 
-As for PQ-ITSR: Pruning does not impact the inputs to $\hmsg$ directly, but it does reduce the space of viable FORS addresses that $\hmsg$ outputs can map into. Generic security against PQ-ITSR is therefore affected by pruning, and a new analysis is needed.
+As for PQ-ITSR: Pruning reduces the space of viable FORS addresses that $\hmsg$ outputs can map into, requiring rejection sampling of $\hmsg$ outputs to remain compatible with \sphincsplus. Generic security against PQ-ITSR is therefore affected by pruning, and a new analysis is needed.
 
-To prove hypertree pruning secure, we must therefore prove \sphincsplus reduces to PQ-SM-DT-TCR and PQ-ITSR even with possibly many surrogates inserted into arbitrary locations in the hypertree, with a signer who grinds to avoid those surrogates.
+% To prove hypertree pruning secure, we must therefore prove \sphincsplus reduces to PQ-SM-DT-TCR and PQ-ITSR even with possibly many surrogates inserted into arbitrary locations in the hypertree, with a signer who grinds to avoid those surrogates.
 
 We hereafter assume $\mathbf{Th}$ to have the \emph{post-quantum, single-function, multi-target-collision resistance for distinct tweaks} (PQ-SM-DT-TCR) property as defined in \cite{sphincs+proof} (definition 2). We assume $\hmsg$ to have the \emph{post-quantum interleaved target subset resilience} (PQ-ITSR) property defined in section 4.1 of \cite{sphincs+}.
 
@@ -85,7 +160,7 @@ If an adversary were to produce such an $x$ for an arbitrary hash $l$, this woul
 \subsection{ITSR}
 \label{s4:itsr}
 
-To argue pruned \sphincsplus is secure against FTS forgery, we must analyze the success probabilities of generic attacks against interleaved target subset resilience of $\hmsg$ within a pruned keypair.
+To argue pruned \sphincsplus is secure against FTS forgery, we must analyze the success probabilities of generic attacks against interleaved target subset resilience of $\hmsg$ within a pruned keypair. This analysis treats $\hmsg$ as a random keyed function, following the generic ITSR attack analysis of \cite{sphincs+} section 5.
 
 We begin by reviewing the relevant probabilities used in the \sphincsplus framework, and then examine how pruning affects these probabilities.
 
@@ -98,7 +173,7 @@ Let $P_{\text{forge}}(\gamma)$ be the probability the FTS scheme admits a forger
 P_{\text{forge}}(\gamma) = \left(1- \left(1-\frac{1}{2^a}\right)^\gamma \right)^k
 \end{equation}
 
-In \cite{sphincs+}, this probability for FORS is derived and written as $\text{DarkSide}_r^k$; See section 5, ``Generic attacks against ITSR". For other FTS schemes, this probability may vary.
+In \cite{sphincs+}, this probability for FORS is derived and written as $\text{DarkSide}_\gamma^k$; See section 5, ``Generic attacks against ITSR". For other FTS schemes, this probability may vary.
 
 \subsubsection{FTS Leaf Selection}
 \label{s4:fts-leaf-selection}
@@ -150,7 +225,7 @@ Consider an adversary who samples a random output of $\hmsg$ by sampling an arbi
   (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}, M)
 \end{equation}
 
-The probability that $\mathrm{idx}$ selects an unpruned FTS key is $\Pr_{y \leftarrow \mathbb Z_{b}}[y < (b - p)] = 1 - \frac{p}{b}$, as discussed in \secref{s3:grinding}. The probability that $\mathrm{MD}$ and $\mathrm{idx}$ are also covered by the previous $q_s$ signatures, and therefore constitute a useful forgery, is
+Treating $\hmsg$ as a random keyed function, the probability that $\mathrm{idx}$ selects an unpruned FTS key is $\Pr_{y \leftarrow \mathbb Z_{b}}[y < (b - p)] = 1 - \frac{p}{b}$, as discussed in \secref{s3:grinding}. The probability that $\mathrm{MD}$ and $\mathrm{idx}$ are also covered by the previous $q_s$ signatures, and therefore constitute a useful forgery, is
 
 \begin{align}
 P_\text{cover}^\text{prune}(b, p, q_s) &= \left(1 - \frac{p}{b}\right) \cdot P_\text{cover}(b - p, q_s) \\
@@ -208,16 +283,22 @@ Pruning $p$ out of $b$ bottom-layer OTS leaves reduces the number of unpruned le
 
 Given $q_s \left(1 - \frac{p}{b} \right)$ signatures spread over $b - p = b \left( 1 - \frac{p}{b} \right)$ FTS keys, the mean FTS hit rate $\frac{q_s}{b}$ remains invariant, so the Poisson limit is preserved for any $p$.
 
-It remains to account for the additional grinding probability factor $1 - \frac{p}{b} = v$ in $P_\text{cover}^\text{prune}$. Since $v < 1$ when $p > 0$, we have
+It remains to account for the additional grinding factor $1 - \frac{p}{b} = v$ in $P_\text{cover}^\text{prune}$.
 
 \begin{align}
   P_\text{cover}^\text{prune}\left(b, p, v q_s \right)
   &= \left(1 - \frac{p}{b} \right) \cdot P_\text{cover}(b - p, v q_s) \\
   &= v \cdot P_\text{cover}(v b, v q_s) \\
-  &< P_\text{cover}(v b, v q_s) \approx P_\text{cover}(b, q_s)
+  & \approx v P_\text{cover}(b, q_s)
 \end{align}
 
-This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional factor $u \ge 1$ at play, which restores some of the signature budget that we lose scaling by $v$.
+Since $v < 1$ when $p > 0$, we have
+
+\begin{equation}
+  P_\text{cover}^\text{prune}\left(b, p, v q_s \right) < P_\text{cover}(b, q_s)
+\end{equation}
+
+This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional factor $u \ge 1$ at play, which restores some of the signature budget that we lose when scaling by $v$.
 
 \begin{align}
   P_\text{cover}^\text{prune}\left(b, p, u v q_s \right)
@@ -231,7 +312,7 @@ We refer to $u$ as the \textbf{restorative cofactor}, and by empirical testing, 
 \subsubsection{Approximating $u$}
 \label{s4:approximating-u}
 
-Unfortunately we found no exact solution for $u$, but we can derive a conservative approximation quickly by solving a high-degree polynomial equation. Once this first-stage approximation is acquired, the exact value of $u$ can be solved for with higher-precision tools, if desired.
+Unfortunately we found no exact solution for $u$, but in the case of \sphincsplus with $k$ FORS trees, we can derive a conservative approximation quickly by solving a $k$-degree polynomial equation. Once this first-stage approximation is acquired, the exact value of $u$ can be solved for with higher-precision tools, if desired.
 
 We now show our technique for approximation of $u$ for pruned \sphincsplus with FORS.
 
@@ -269,7 +350,7 @@ and a relative error of at most
   \frac{\frac{\gamma (\gamma - 1)}{2 t^2}}{\gamma / t} = \frac{\gamma - 1}{2t}
 \end{equation}
 
-which is tiny when $\gamma \ll t$. We stress that the error is always positive, so this \textbf{overestimates} the per-tree hit probability - Any estimates derived from this approximation will err on the conservative side.
+which is tiny when $\gamma \ll t$. We stress that the error is always positive, so this \textbf{overestimates} the per-tree hit probability: Estimates derived from this approximation will err on the conservative side.
 
 \medskip
 
@@ -297,7 +378,7 @@ The expanded coefficients of the Touchard polynomial $T_k$ are the \emph{Stirlin
 $$ T_k(x) = \sum_{i = 0}^k \stirlingtwo{k}{i}\ x^i $$
 $$ \stirlingtwo{k}{j} = \frac{1}{j!} \sum_{i=0}^j (-1)^{j - i} \binom{j}{i} i^k $$
 
-We use this identity to express $P_\text{cover}$, acknowledging an additional (negligible) overestimation error picked up by adding the higher-order terms in the infinite series of Dobiński's formula. Note the $\gamma = 0$ term contributes nothing and is dropped.
+We use Dobiński's formula to rewrite the sum, acknowledging an additional (negligible) overestimation error picked up by adding the higher-order terms in the infinite series. Note the $\gamma = 0$ term contributes nothing and is dropped.
 
 \begin{align}
   \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}
@@ -326,7 +407,7 @@ Recalling $\lambda = \frac{q_s}{b}$,
   v \cdot T_k(u \lambda) - T_k(\lambda) &= 0
 \end{align}
 
-$k$, $v$ and $\lambda = \frac{q_s}{b}$ are fixed by the parameter set and pruning configuration, leaving a degree-$k$ polynomial $f(u) = v \cdot T_k(u \lambda) - T_k(\lambda)$. Solving for the smallest positive root $u \ge 1$ of $f$ gives a close approximation of the restorative cofactor.
+$k$, $v$ and $\lambda = \frac{q_s}{b}$ are fixed by the parameter set and pruning configuration, leaving a degree-$k$ polynomial $f(u) = v \cdot T_k(u \lambda) - T_k(\lambda)$. Solving for the smallest positive root $u \ge 1$ of $f$ gives a close approximation\footnote{\textcolor{red}{TODO: define how close!}} of the restorative cofactor.
 
 As $k \ge 5$ typically, the first-stage approximation for $u$ cannot be found analytically, but it can be found efficiently with empirical methods such as Newton-Raphson, and from there refined to greater precision with the true unapproximated $P_\text{cover}$ function.
 
@@ -345,7 +426,7 @@ Let $\mathbf{PRF}_K$ be a pseudo-random function with secret key $K$, used to ge
 
 Let $h$ be the height of the \sphincsplus hypertree.
 
-Let $\hmsg$ be a keyed hash function. Assume $\hmsg$ is PQ-ITSR \textcolor{red}{and selects FTS addresses randomly.}\footnote{The random selection of FTS addresses is not contained in the standard ITSR definition. Informally, this additional assumption requires that the adversary cannot bias the first $h$ bits of $\hmsg$, given the randomizer $R$ is indeed random.}
+Let $\hmsg$ be a keyed hash function. Assume $\hmsg$ is PQ-ITSR \textcolor{red}{and selects FTS addresses randomly.}\footnote{The random selection of FTS addresses is not contained in the standard ITSR definition. Informally, this additional assumption requires that the adversary cannot distinguish the first $h$ bits of $\hmsg$ from random, given the randomizer $R$ is also random.}
 
 Let $(\mathbf{PK}$, $\mathbf{SK})$ be a standard \sphincsplus public and secret key pair (no pruning).
 
