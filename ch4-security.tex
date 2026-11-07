@@ -29,6 +29,13 @@ $$ (\mathrm{MD} \ \|\ \mathrm{idx}) = \hmsg(\mathbf{R}, \mathbf{PK}.\mathsf{seed
 
 Note the $\mathbf{PK}.\mathsf{seed}, \mathbf{PK}.\mathsf{root}$ arguments are implicit in the context of a specific keypair.
 
+\subsection{Pseudorandom Functions}
+\label{s4:prf}
+
+A \emph{pseudorandom function} is a keyed function $\mathbf{PRF}: \{0, 1\}^n \times \{0, 1\}^* \to \{0, 1\}^n$, written $\mathbf{PRF}_K(x) = \mathbf{PRF}(K, x)$, where $K \in \{0, 1\}^n$ is a secret key sampled uniformly at random.
+
+\emph{Pseudorandom function security} (PRF-security) captures the (in)ability of an adversary to distinguish evaluations of $\mathbf{PRF}_K$ from those of a truly random function. The PRF-security game samples a key $K \rand \{0, 1\}^n$ and a hidden bit $b \rand \{0, 1\}$, and gives the adversary oracle access to a function $\mathcal{O}(\cdot)$ which is $\mathbf{PRF}_K(\cdot)$ if $b = 1$ and a purely random function $f(\cdot): \{0, 1\}^* \to \{0, 1\}^n$ if $b = 0$. The adversary queries $\mathcal{O}$ adaptively on any inputs of its choice, and outputs a guess bit $b'$. The adversary wins if he can identify the outputs of $\mathbf{PRF}_K$ from those of $f$ with better than random luck.
+
 \subsection{Security Notions}
 \label{s4:notions}
 
@@ -332,9 +339,9 @@ Pruning implementors wishing to avoid the extra computation can safely set $u = 
 
 Herein follows an elementary reduction to the security of \sphincsplus.
 
-Let $\mathbf{Th}$ be a tweakable hash function. \textcolor{red}{Assume $\mathbf{Th}$ is PQ-SM-DT-UD.}
+Let $\mathbf{Th}$ be a tweakable hash function. \textbf{Assume $\mathbf{Th}$ is PQ-SM-DT-UD.}\footnote{This assumption differs from the proofs in \cite{sphincs+,sphincs+proof} which do not assume UD for $\mathbf{Th}$ generally, but more specifically for the instances of $\mathbf{Th}$ used in the WOTS-TW subscheme.}
 
-Let $\mathbf{PRF}$ be a pseudo-random function used to generate surrogates.
+Let $\mathbf{PRF}_K$ be a pseudo-random function with secret key $K$, used to generate surrogates. Assume $\mathbf{PRF}_k$ is PRF-secure (\secref{s4:prf}).
 
 Let $h$ be the height of the \sphincsplus hypertree.
 
@@ -346,7 +353,7 @@ For a message $M \in \{0, 1\}^*$, let $\mathcal S_M \subset \mathcal S$ denote t
 
 Let $\mathcal O_\mathbf{SK}: \{0, 1\}^* \to \mathcal S$ be a \emph{hedged} \sphincsplus signing oracle with full access to $\mathbf{SK}$. \textcolor{red}{In the \emph{hedged} signing mode of \sphincsplus, each signing call samples a randomizer $\mathbf R \rand \{0, 1\}^n$ uniformly at random. Since each $(\mathbf R, M)$ pair maps to exactly one valid signature in $\mathcal S_M$, then the outputs of the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M)$ are equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M}$.}
 
-Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves.
+Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}_K$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves.
 
 Let $\mathcal A$ be a EUF-CMA adversary against SPHINCS$^+_p$. $\mathcal A$ is given oracle access to a pruned SPHINCS$^+_p$ signer, making at most $q_s'$ queries to this oracle, and receives signatures on messages $\{M_1, M_2, ... M_{q_s'}\}$. $\mathcal A$ then runs for time $T$, after which it either outputs a valid \sphincsplus forgery $\mathsf{SIG} \in \mathcal S$ on a new message $M' \not \in \{M_1, M_2, ... M_{q_s'}\}$ with probability $\epsilon$, or else aborts.
 
@@ -387,7 +394,7 @@ The total expected number of queries to $\mathcal O_\mathbf{SK}$ is therefore
 E[\mathcal O_\mathbf{SK}\ \text{queries}] = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}
 \end{equation}
 
-Due to the PQ-SM-DT-UD assumption on $\mathbf{Th}$, the adversary cannot distinguish whether the key they are attacking is a standard \sphincsplus key, or a pruned one.
+The adversary cannot distinguish whether the key they are attacking is a standard \sphincsplus key, or a pruned one. True surrogates produced by $\mathbf{PRF}_K$ are indistinguishable from random by PRF-security, as are outputs of $\mathbf{Th}$ due to the PQ-SM-DT-UD assumption on $\mathbf{Th}$.
 
 We thus find that any adversary $\mathcal A$ capable of producing a forgery on a pruned \sphincsplus instance after querying $q_s'$ signatures is also capable of producing a forgery on an unpruned \sphincsplus instance after querying $q_s = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}$ \textcolor{red}{hedged} signatures from the unpruned signer.
 
@@ -411,6 +418,6 @@ The same problem can occur if a keypair is reused with different pruning strateg
 
 To avoid inappropriate key reuse across pruning strategies, signers may encode the exact pruning strategy and surrogate-generation techniques used, and attach this as metadata to the secret key. When importing a secret key, a signer must parse this metadata and fail with an error if the imported key's pruning strategy is unknown or unsupported.
 
-For additional redundancy, a signer can mix the pruning strategy metadata as bytes into $\mathbf{PRF}$ inputs, causing the pruning signer to generate sets of WOTS-TW and FORS secret keys which are uniquely scoped to that pruning strategy.
+For additional redundancy, a signer can mix the pruning strategy metadata as bytes into $\mathbf{PRF}_K$ inputs, causing the pruning signer to generate sets of WOTS-TW and FORS secret keys which are uniquely scoped to that pruning strategy.
 
 If an application derives \sphincsplus secret keys deterministically from a seed value, then the derivation process may be adjusted to scope the derived keypairs to specific pruning strategies. This keeps pruned keys completely isolated from keys with different pruning strategies or surrogate-generation techniques.
