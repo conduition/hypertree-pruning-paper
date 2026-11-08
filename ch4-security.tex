@@ -181,25 +181,25 @@ But how to determine $z$?
 
 We observe that if $b$ is large enough,\footnote{By empirical testing, $b > 256$ seems sufficient to ensure $P_\text{select}(b, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{b}\right)$ to within a negligible margin. \textcolor{red}{TODO define this margin!}} then $P_\text{select}(b, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{b}$.
 
-Let $P_\lambda : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\lambda = \frac{q_s}{b}$.
+Let $P_\mu : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\mu = \frac{q_s}{b}$.
 
 \begin{align}
-  P_\lambda(\gamma) &= \frac{e^{-\lambda} \lambda^\gamma}{\gamma!} \\
+  P_\mu(\gamma) &= \frac{e^{-\mu} \mu^\gamma}{\gamma!} \\
   &\approx P_\text{select}(b, q_s, \gamma)
 \end{align}
 
 In fact, if we scale $b$ and $q_s$ by a constant factor $v$, the approximation becomes exact in the limit.
 
 \begin{equation}
-  \lim_{v \to \infty} P_\text{select}(v b, v q_s, \gamma) = P_\lambda(\gamma)
+  \lim_{v \to \infty} P_\text{select}(v b, v q_s, \gamma) = P_\mu(\gamma)
 \end{equation}
 
-This means $P_\text{select}(b, q_s, \gamma)$ can be approximated by any sufficiently dispersed binomial PMF which also approaches $P_\lambda(\gamma)$ in the limit.
+This means $P_\text{select}(b, q_s, \gamma)$ can be approximated by any sufficiently dispersed binomial PMF which also approaches $P_\mu(\gamma)$ in the limit.
 
-Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{b}(\gamma) = P_\frac{v q_s}{v b}(\gamma)$, by scaling the inputs $q_s$ and $b$ of $P_\text{select}$ by a factor $v$. Provided $v b$ remains large enough, this closely approximates $P_\lambda(\gamma)$ and $P_\text{select}(b, q_s, \gamma)$.
+Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{b}(\gamma) = P_\frac{v q_s}{v b}(\gamma)$, by scaling the inputs $q_s$ and $b$ of $P_\text{select}$ by a factor $v$. Provided $v b$ remains large enough, this closely approximates $P_\mu(\gamma)$ and $P_\text{select}(b, q_s, \gamma)$.
 
 \begin{equation}
-  P_\text{select}\left(v b, v q_s, \gamma\right) \approx P_\lambda(\gamma) \approx P_\text{select}\left(b, q_s, \gamma \right)
+  P_\text{select}\left(v b, v q_s, \gamma\right) \approx P_\mu(\gamma) \approx P_\text{select}\left(b, q_s, \gamma \right)
 \end{equation}
 
 $P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $b$ or $q_s$, so we may reconstruct a Poisson-ified approximation of $P_\text{cover}$:
@@ -207,7 +207,7 @@ $P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $b$ or $q_s$, so we
 \begin{align}
   P_\text{cover}(b, q_s)
     &= \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma) \\
-    &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\lambda(\gamma) \\
+    &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\mu(\gamma) \\
     &\approx P_\text{cover}(v b, v q_s)
 \end{align}
 
@@ -236,7 +236,7 @@ This indicates that simply scaling $q_s$ by $v$ may leave some signature budget 
   P_\text{cover}^\text{prune}\left(b, p, u v q_s \right)
   &= v \cdot P_\text{cover}(v b, u v q_s) \\
   &\approx v \cdot P_\text{cover}(b, u q_s) \\
-  &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \lambda}(\gamma)
+  &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \mu}(\gamma)
 \end{align}
 
 We refer to $u$ as the \textbf{restorative cofactor}, and by empirical testing, it seems to vary widely between \sphincsplus parameter sets.
@@ -293,17 +293,17 @@ We may use this inner approximation to approximate $P_\text{forge}$.
   P_{\text{forge}}(\gamma) &\approx \left(\frac{\gamma}{t}\right)^k
 \end{align}
 
-Plug this into our Poisson approximation of $P_\text{cover}$, recalling the Poisson PMF's event rate is $\lambda = \frac{q_s}{b}$.
+Plug this into our Poisson approximation of $P_\text{cover}$, recalling the Poisson PMF's event rate is $\mu = \frac{q_s}{b}$.
 
 \begin{align}
-  P_\text{cover}(b, q_s) &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\lambda(\gamma) \\
-  &= \sum_{\gamma=1}^{q_s} \left(\frac{\gamma}{t}\right)^k \cdot \frac{e^{-\lambda} \lambda^\gamma}{\gamma !} \\
-  &= e^{-\lambda} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}
+  P_\text{cover}(b, q_s) &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\mu(\gamma) \\
+  &= \sum_{\gamma=1}^{q_s} \left(\frac{\gamma}{t}\right)^k \cdot \frac{e^{-\mu} \mu^\gamma}{\gamma !} \\
+  &= e^{-\mu} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !}
 \end{align}
 
-Note that $\sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}$ is exactly the first non-zero $q_s$ terms of the sum in Dobiński's formula for the $k$-th Touchard polynomial $T_k(x)$ \cite{touchard}, evaluated at the point $\lambda = \frac{q_s}{b}$.
+Note that $\sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !}$ is exactly the first non-zero $q_s$ terms of the sum in Dobiński's formula for the $k$-th Touchard polynomial $T_k(x)$ \cite{touchard}, evaluated at the point $\mu = \frac{q_s}{b}$.
 
-$$ T_k(\lambda) = e^{-\lambda} \sum_{\gamma=0}^\infty \gamma^k \cdot \frac{\lambda^\gamma}{\gamma!} $$
+$$ T_k(\mu) = e^{-\mu} \sum_{\gamma=0}^\infty \gamma^k \cdot \frac{\mu^\gamma}{\gamma!} $$
 
 The expanded coefficients of the Touchard polynomial $T_k$ are the \emph{Stirling numbers of the second kind}, denoted $\stirlingtwo{k}{i}$.
 
@@ -313,16 +313,16 @@ $$ \stirlingtwo{k}{j} = \frac{1}{j!} \sum_{i=0}^j (-1)^{j - i} \binom{j}{i} i^k 
 We use Dobiński's formula to rewrite the sum, acknowledging an additional (negligible) overestimation error picked up by adding the higher-order terms in the infinite series. Note the $\gamma = 0$ term contributes nothing and is dropped.
 
 \begin{align}
-  \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !}
-    &\approx e^\lambda \cdot T_k(\lambda)
+  \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !}
+    &\approx e^\mu \cdot T_k(\mu)
 \end{align}
 
 Substituting into our approximation of $P_\text{cover}$.
 
 \begin{align}
-  P_\text{cover}(b, q_s) &\approx e^{-\lambda} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\lambda^\gamma}{\gamma !} \\
-  &\approx e^{-\lambda} t^{-k} e^\lambda \cdot T_k(\lambda) \\
-  &= t^{-k} \cdot T_k(\lambda)
+  P_\text{cover}(b, q_s) &\approx e^{-\mu} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !} \\
+  &\approx e^{-\mu} t^{-k} e^\mu \cdot T_k(\mu) \\
+  &= t^{-k} \cdot T_k(\mu)
 \end{align}
 
 To estimate the restorative cofactor $u$, we solve the following equality, using the approximation for $P_\text{cover}$.
@@ -331,15 +331,15 @@ To estimate the restorative cofactor $u$, we solve the following equality, using
   v \cdot P_\text{cover}(v b, u v q_s) = P_\text{cover}(b, q_s)
 \end{equation}
 
-Recalling $\lambda = \frac{q_s}{b}$,
+Recalling $\mu = \frac{q_s}{b}$,
 
 \begin{align}
   v \cdot t^{-k} \cdot T_k \left( \frac{u v q_s}{v b} \right) &= t^{-k} \cdot T_k \left( \frac{q_s}{b} \right) \\
-  v \cdot T_k(u \lambda) &= T_k(\lambda) \\
-  v \cdot T_k(u \lambda) - T_k(\lambda) &= 0
+  v \cdot T_k(u \mu) &= T_k(\mu) \\
+  v \cdot T_k(u \mu) - T_k(\mu) &= 0
 \end{align}
 
-$k$, $v$ and $\lambda = \frac{q_s}{b}$ are fixed by the parameter set and pruning configuration, leaving a degree-$k$ polynomial $f(u) = v \cdot T_k(u \lambda) - T_k(\lambda)$. Solving for the smallest positive root $u \ge 1$ of $f$ gives a close approximation\footnote{\textcolor{red}{TODO: define how close!}} of the restorative cofactor.
+$k$, $v$ and $\mu = \frac{q_s}{b}$ are fixed by the parameter set and pruning configuration, leaving a degree-$k$ polynomial $f(u) = v \cdot T_k(u \mu) - T_k(\mu)$. Solving for the smallest positive root $u \ge 1$ of $f$ gives a close approximation\footnote{\textcolor{red}{TODO: define how close!}} of the restorative cofactor.
 
 As $k \ge 5$ typically, the first-stage approximation for $u$ cannot be found analytically, but it can be found efficiently with empirical methods such as Newton-Raphson, and from there refined to greater precision with the true unapproximated $P_\text{cover}$ function.
 

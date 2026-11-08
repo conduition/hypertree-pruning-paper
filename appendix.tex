@@ -130,7 +130,7 @@ In the special case of \sphincsplus with FORS. (\secref{s4:sphincs-forgery})
 Approximating $P_\text{cover}$ with a Poisson probability mass function when $b$ is large. (\secref{s4:pcover})
 
 $$
-P_\lambda(\gamma) = \frac{e^{-\lambda} \lambda^{\gamma}}{\gamma!}
+P_\mu(\gamma) = \frac{e^{-\mu} \mu^{\gamma}}{\gamma!}
 $$
 \begin{equation}
   \boxed{P_\text{cover}(b, q_s) \approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{\frac{q_s}{b}}(\gamma)}
@@ -191,13 +191,13 @@ The \textbf{Stirling numbers of the second kind} $\stirlingtwo{k}{j}$, giving th
 
 \bigskip
 
-Polynomial approximation of the \textbf{restorative cofactor} $u$: the smallest positive root $u \ge 1$ of the degree-$k$ polynomial obtained by substituting $P_\text{cover}(\lambda) \approx t^{-k} T_k(\lambda)$ into the balance $v \cdot P_\text{cover}(u\lambda) = P_\text{cover}(\lambda)$. (\secref{s4:pcover})
+Polynomial approximation of the \textbf{restorative cofactor} $u$: the smallest positive root $u \ge 1$ of the degree-$k$ polynomial obtained by substituting $P_\text{cover}(\mu) \approx t^{-k} T_k(\mu)$ into the balance $v \cdot P_\text{cover}(u\mu) = P_\text{cover}(\mu)$. (\secref{s4:pcover})
 
 \begin{equation}
-  \boxed{f(u) = v \cdot T_k(u \lambda) - T_k(\lambda) = 0}
+  \boxed{f(u) = v \cdot T_k(u \mu) - T_k(\mu) = 0}
 \end{equation}
 
-where $\lambda = \frac{q_s}{b}$, $v = 1 - \frac{p}{b}$, and $k$ are fixed by the parameter set and pruning configuration.
+where $\mu = \frac{q_s}{b}$, $v = 1 - \frac{p}{b}$, and $k$ are fixed by the parameter set and pruning configuration.
 
 \section{Randomizing Surrogate Positions}
 \label{appendix:prp}
