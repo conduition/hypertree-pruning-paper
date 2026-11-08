@@ -100,7 +100,7 @@ def bracket_root(min_x, step_rate, f):
   y = f(min_x)
   z = f(max_x)
   while True:
-    if y * z <= 0 or y == z: # wait for sign change
+    if y * z <= 0 or y == z: # wait for sign change or plateau
       return min_x, max_x
     min_x = max_x
     max_x *= step_rate
@@ -110,7 +110,7 @@ def bracket_root(min_x, step_rate, f):
 # Find the restorative cofactor `u` such that pruned security on `leaves * v` leaves after
 # `u * v * maxsigs` is equivalent to security on `leaves` after `maxsigs` signatures.
 # Uses a bracket-then-bisect search technique.
-def find_u(leaves, r, v, a, k, min_u, maxsigs, tsec):
+def find_u(leaves, v, a, k, min_u, maxsigs, tsec):
   default = compute_sigma(leaves, a, k, maxsigs, tsec)
   f = lambda u: pruning_sigma(leaves, v, a, k, round(u * v * maxsigs), tsec) - default
   min_u, max_u = bracket_root(min_u, Decimal(1.05), f)
@@ -170,7 +170,7 @@ def generate_table_rows(psets):
       if v * leaves < 2:
         break
 
-      u = find_u(leaves, r, v, a, k, u, maxsigs, tsec)
+      u = find_u(leaves, v, a, k, u, maxsigs, tsec)
 
       maxsigs_modified = round(u * v * maxsigs)
       sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
@@ -182,9 +182,9 @@ def generate_table_rows(psets):
       assert sigma <= default or abs(sigma - default) < (1 / Decimal(2**(tsec + 20)))
       rows[i + 1][j + 1] = '%.6f' % log2(maxsigs_modified)
 
-    x_infl = 1 - Decimal(1/(w*l*2**h))**Decimal(1/(d+1))
+    x_infl = 1 - Decimal(1/Decimal(w*l*2**h))**Decimal(1/Decimal(d+1))
     v = Decimal(1 - x_infl)**d
-    u = find_u(leaves, x_infl, v, a, k, Decimal(1.0), maxsigs, tsec)
+    u = find_u(leaves, v, a, k, Decimal(1.0), maxsigs, tsec)
     maxsigs_modified = round(u * v * maxsigs)
     sign_cost = w * l * d * 2**h * (1 - x_infl) + (1 - x_infl)**(-d)
     print('x_infl = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_infl, log2(maxsigs_modified), sign_cost))
@@ -221,7 +221,7 @@ def generate_table_rows_relative():
       if v * leaves < 2:
         break
 
-      u = find_u(leaves, r, v, a, k, u, maxsigs, tsec)
+      u = find_u(leaves, v, a, k, u, maxsigs, tsec)
 
       maxsigs_modified = round(u * v * maxsigs)
       sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
