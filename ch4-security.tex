@@ -52,7 +52,7 @@ The security of \sphincsplus, proven more tightly in \cite{sphincs+proof}, deriv
 
 \emph{Post-quantum single-function, multi-target undetectability for distinct tweaks} (PQ-SM-DT-UD) captures the (in)ability of an adversary to distinguish an output of $\mathbf{Th}$ from truly random bits. The PQ-SM-DT-UD security game gives the adversary access to an oracle which outputs either an evaluation of $\mathbf{Th}$ on a random value or a purely random value, predicated on an honest coin flip $b \in \{0, 1\}$. The adversary can query this oracle up to $p$ times, and wins if he can distinguish the outputs of $\mathbf{Th}$ from the truly random outputs, with better than random luck.
 
- \emph{Post-quantum single-function, multi-target decisional second-preimage resistance for distinct tweaks} (PQ-SM-DT-DSPR) captures the (in)ability of an adversary to distinguish whether a message and tweak pair hash to a value which has a second preimage in the domain of $\mathbf{Th}$, across a set of many target hashes. The security game is similar to that of PQ-SM-DT-TCR, except instead of being challenged to find a collision in the second stage, the adversary is challenged to find any query index $j$ among its $p$ target queries for which it can effectively predict whether $\mathbf{Th}(P, T_i, M_j)$ \emph{has} a second preimage, i.e. determine if there exists some $M' \ne M_j$ such that $\mathbf{Th}(P, T_j, M') = \mathbf{Th}(P, T_j, M_j)$ with better success than random chance.
+\emph{Post-quantum single-function, multi-target decisional second-preimage resistance for distinct tweaks} (PQ-SM-DT-DSPR) captures the (in)ability of an adversary to distinguish whether a message and tweak pair hash to a value which has a second preimage in the domain of $\mathbf{Th}$, across a set of many target hashes. The security game is similar to that of PQ-SM-DT-TCR, except instead of being challenged to find a collision in the second stage, the adversary is challenged to find any query index $j$ among its $p$ target queries for which it can effectively predict whether $\mathbf{Th}(P, T_i, M_j)$ \emph{has} a second preimage, i.e. determine if there exists some $M' \ne M_j$ such that $\mathbf{Th}(P, T_j, M') = \mathbf{Th}(P, T_j, M_j)$ with better success than random chance.
 
 \emph{Post-quantum single-function, multi-target preimage resistance for distinct tweaks} (PQ-SM-DT-PRE) captures the (in)ability of an adversary to invert the hash function $\mathbf{Th}$. In the PQ-SM-DT-PRE security game, the adversary specifies $p \le |\mathcal T|$ distinct tweaks $\{T_1, T_2, ..., T_p\}$, and queries an oracle for evaluations $\{\mathbf{Th}(P, T_i, x_i)\}_{i=1}^p$ on unknown random preimages $\{x_1, x_2, ..., x_p\}$. The adversary is then given $P \in \mathcal P$ and challenged to produce a valid preimage $M$ and index $i$ such that $\mathbf{Th}(P, T_i, M) = \mathbf{Th}(P, T_i, x_i)$.
 
@@ -354,7 +354,7 @@ Herein follows an elementary reduction to the security of \sphincsplus.
 
 Let $\mathbf{Th}$ be a tweakable hash function. \textbf{Assume $\mathbf{Th}$ is PQ-SM-DT-UD.}\footnote{This assumption differs from the proofs in \cite{sphincs+,sphincs+proof} which do not assume UD for $\mathbf{Th}$ generally, but more specifically for the instances of $\mathbf{Th}$ used in the WOTS-TW subscheme.}
 
-Let $\mathbf{PRF}_K$ be a pseudo-random function with secret key $K$, used to generate surrogates. Assume $\mathbf{PRF}_k$ is PRF-secure (\secref{s4:prf}).
+Let $\mathbf{PRF}_K$ be a pseudorandom function with secret key $K$, used to generate surrogates. Assume $\mathbf{PRF}_k$ is PRF-secure (\secref{s4:prf}).
 
 Let $h$ be the height of the \sphincsplus hypertree.
 
@@ -366,7 +366,7 @@ Let $\mathcal S$ be the space of \sphincsplus signatures valid under $\mathbf{PK
 
 For a message $M \in \{0, 1\}^*$, let $\mathcal S_M \subset \mathcal S$ denote the set of all possible signatures valid on $M$ under $\mathbf{PK}$.
 
-Let $\mathcal O_\mathbf{SK}: \{0, 1\}^* \to \mathcal S$ be a \emph{hedged} \sphincsplus signing oracle with full access to $\mathbf{SK}$. \textcolor{red}{In the \emph{hedged} signing mode of \sphincsplus, each signing call samples a randomizer $\mathbf R \rand \{0, 1\}^n$ uniformly at random. Since each $(\mathbf R, M)$ pair maps to exactly one valid signature in $\mathcal S_M$, then the outputs of the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M)$ are equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M}$.}
+Let $\mathcal O_\mathbf{SK}: \{0, 1\}^* \to \mathcal S$ be a \emph{hedged} \sphincsplus signing oracle with full access to $\mathbf{SK}$. In the \emph{hedged} signing mode of \sphincsplus, each signing call samples a randomizer $\mathbf R$ using a pseudorandom function $\mathbf{PRF}_\text{msg}$ evaluated on a randomly sampled value $\mathtt{OptRand} \rand \{0, 1\}^n$ \cite{fips205}. \textcolor{red}{By PRF-security of $\mathbf{PRF}_\text{msg}$, each randomizer $\mathbf R$ can be treated as independent and random. Since each $(\mathbf R, M)$ pair maps to exactly one valid signature in $\mathcal S_M$, then the outputs of the hedged \sphincsplus signing oracle $\mathsf{SIG} \leftarrow \mathcal O_\mathbf{SK}(M)$ are equivalent to randomly sampling a valid signature $\mathsf{SIG} \rand \mathcal S_{M}$.}
 
 Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}_K$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves. Each surrogate position is encoded by a distinct tweak $T \in \mathcal T$, and the surrogate is computed as $\mathbf{PRF}_K(T)$.
 
@@ -409,13 +409,25 @@ The total expected number of queries to $\mathcal O_\mathbf{SK}$ is therefore
 E[\mathcal O_\mathbf{SK}\ \text{queries}] = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}
 \end{equation}
 
-The adversary cannot distinguish whether the key they are attacking is a standard \sphincsplus key, or a pruned one. True surrogates produced by $\mathbf{PRF}_K$ are indistinguishable from random by PRF-security, as are outputs of $\mathbf{Th}$ due to the PQ-SM-DT-UD assumption on $\mathbf{Th}$.
+The pruned and standard schemes differ only at the $p$ positions in $\Theta$ and at their ancestors up to their XMSS roots. We reason they are indistinguishable by a series of logical steps.
+
+\begin{itemize}
+  \item In the pruned scheme each position in $\Theta$ holds a surrogate value $\mathbf{PRF}_K(T)$, and the hypertree consists of a series of merkle trees over these surrogates.
+  \item In the standard scheme, each position in $\Theta$ holds a WOTS-TW public key hash, which is an output of $\mathbf{Th}(P, T, \cdot)$.
+  \item By PRF-security we may replace each surrogate $\mathbf{PRF}_K(T)$ in the pruned scheme with a truly random $n$-bit string and recompute the affected XMSS tree and root under $\mathbf{Th}$. The resulting key is indistinguishable from the pruned key.
+  \item By PQ-SM-DT-UD we may replace each random string with the $\mathbf{Th}(P, T, \cdot)$ output from baseline \sphincsplus and again recompute all roots. Since $\mathbf{Th}$ outputs are undetectable from random, this scheme - exactly the unpruned \sphincsplus scheme - is indistinguishable from the previous one.
+  \item Because the merkle roots are recomputed under each transition, every internal node $\mathcal A$ might observe is a $\mathbf{Th}$ output covered by the multi-target UD assumption.
+\end{itemize}
+
+A standard hybrid argument thus bounds $\mathcal A$'s total distinguishing advantage to at most $\text{Adv}^\text{PRF} + \text{Adv}^\text{UD}$, which is negligible by the PRF and PQ-SM-DT-UD assumptions.
+
+Hence $\mathcal A$ cannot tell whether it attacks a pruned or a standard key, and its forgery probability transfers across the two up to this negligible term. An adversary who can succeed in attacking SPHINCS$^+_p$ cannot abort by detecting he is attacking baseline \sphincsplus.
 
 We thus find that any adversary $\mathcal A$ capable of producing a forgery on a pruned \sphincsplus instance after querying $q_s'$ signatures is also capable of producing a forgery on an unpruned \sphincsplus instance after querying $q_s = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}$ \textcolor{red}{hedged} signatures from the unpruned signer.
 
-We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same generic security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
+We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
 
-We stress that we only prove security for hypertree pruning with adjusted signature budget $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the signature budget adjustment derived in \secref{s4:itsr}, due to the restorative factor $u > 1$ not accounted for by this proof which comes from the adversary's grinding cost. We prove security only for distinct PRF-generated surrogates located in random positions, not for null or publicly-known surrogates in fixed positions.
+We stress that we only prove security for hypertree pruning with adjusted signature budget $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the signature budget adjustment derived in \secref{s4:itsr}, due to the restorative factor $u > 1$ not accounted for by this proof which comes from the adversary's grinding cost. We prove security only for distinct PRF-generated surrogates in arbitrary positions, not for null or publicly-known surrogates.
 
 This, and the fact that deterministic signing cannot be broken using this reduction seem only to be artifacts of the simplistic proof technique we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the actual $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
 
