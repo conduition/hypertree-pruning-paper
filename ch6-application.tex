@@ -727,7 +727,7 @@ Another enlightening metric is the relative change in secure signature budget.
     title = Balanced Pruning - Relative Signature Budgets,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\frac{q_s'}{q_s} = u q_s (1 - x)^d$},
+    ylabel = {$\frac{q_s'}{q_s} = u (1 - x)^d$},
     legend pos = outer north east,
     legend style = {font = \tiny},
     xmin = 0,
@@ -804,7 +804,6 @@ Another enlightening metric is the relative change in secure signature budget.
 ] {tables/relative.csv};
 \addlegendentry{rls128gp3}
 
-\addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
 
