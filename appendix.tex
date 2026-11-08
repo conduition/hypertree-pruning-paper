@@ -69,19 +69,19 @@ For a balanced pruning rate $0 \le x \le 1$, the cost (in hash evaluations) of \
 
 \bigskip
 
-The balanced pruning inflection point. (\secref{s5:inflection-points})
+The balanced pruning peak point. (\secref{s5:peak-pruning-points})
 
 \begin{equation}
-  \boxed{x_\text{infl} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{peak} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
 \end{equation}
 
 \bigskip
 
-The cost (in hash evaluations) of \sphincsplus signing when using balanced pruning at the inflection point rate $x_\text{infl}$. (\secref{s5:inflection-points})
+The cost (in hash evaluations) of \sphincsplus signing when using balanced pruning at the peak pruning rate $x_\text{peak}$. (\secref{s5:peak-pruning-points})
 
 \begin{equation}
   \boxed{
-    C_{S^\text{bal}}\left( x_\text{infl} \right) =
+    C_{S^\text{bal}}\left( x_\text{peak} \right) =
       (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
     }
 \end{equation}

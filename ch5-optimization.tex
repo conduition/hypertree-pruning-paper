@@ -309,18 +309,18 @@ so the fraction $v$ of usable bottom-layer leaves relative to an unpruned scheme
 
 Therefore, to retain the same FTS security level as the unpruned scheme with a balanced pruning rate $x$, a signer must reduce her signature budget to $q_s' = q_s \cdot u(1 - x)^d$ for some $u \ge 1$ which must either be fixed to $1$ or else computed empirically.
 
-\subsection{Inflection Points}
-\label{s5:inflection-points}
+\subsection{Peak Pruning Points}
+\label{s5:peak-pruning-points}
 
-We observe that for \xmssmt, the signing cost is a linear function of $x$ with negative slope, so increasing the pruning parameter $x$ always decreases signing cost, up to the extreme as $x \to 1$  where the hypertree becomes unusable. Whereas for \sphincsplus, the signing cost term is this same linear function, while the additional grinding cost goes hyperbolic as $x \to 1$. Beyond a parameter-set-dependent inflection point, the grinding cost term quickly dominates the signing cost term.
+We observe that for \xmssmt, the signing cost is a linear function of $x$ with negative slope, so increasing the pruning parameter $x$ always decreases signing cost, up to the extreme as $x \to 1$  where the hypertree becomes unusable. Whereas for \sphincsplus, the signing cost term is this same linear function, while the additional grinding cost goes hyperbolic as $x \to 1$. Beyond a parameter-set-dependent peak pruning point, the grinding cost term quickly dominates the signing cost term.
 
-The minimum of the cost function $C_{S^\text{bal}}$ demarcates this inflection point. At the minimum of $C_{S^\text{bal}}$ we acquire the best possible signing performance improvement which can be achieved with balanced hypertree pruning. Increasing the pruning rate beyond this point will only degrade performance, while also worsening security. We call this the \emph{balanced pruning inflection point}.
+The minimum of the cost function $C_{S^\text{bal}}$ demarcates this peak pruning point. At the minimum of $C_{S^\text{bal}}$ we acquire the best possible signing performance improvement which can be achieved with balanced hypertree pruning. Increasing the pruning rate beyond this point will only degrade performance, while also worsening security. We call this the \emph{balanced pruning peak point}.
 
-\begin{definition}[Balanced pruning inflection point]
-  For a balanced pruning cost function $C_{S^\text{bal}}(x)$, the \emph{balanced pruning inflection point} is the point $(x, C_{S^\text{bal}}(x))$ at which $0 \le x \le 1$ and the first-order derivative $C_{S^\text{bal}}'(x) = 0$.
+\begin{definition}[Balanced pruning peak point]
+  For a balanced pruning cost function $C_{S^\text{bal}}(x)$, the \emph{balanced pruning peak point} is the point $(x, C_{S^\text{bal}}(x))$ at which $0 \le x \le 1$ and the first-order derivative $C_{S^\text{bal}}'(x) = 0$.
 \end{definition}
 
-For \xmssmt, the balanced pruning inflection point is reached at $C_{S^\text{bal}}(1 - \frac{1}{2^{h'}})$, i.e. all but one leaf pruned from every XMSS tree.
+For \xmssmt, the balanced pruning peak point is reached at $C_{S^\text{bal}}(1 - \frac{1}{2^{h'}})$, i.e. all but one leaf pruned from every XMSS tree.
 
 For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution for the maximum viable balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
 
@@ -351,9 +351,9 @@ $$ \downarrow $$
 %     &= d (1 - x)^{-d-1}
 % \end{align}
 
-Let $x_\text{infl}$ denote the balanced pruning rate at which $C_{S^\text{bal}}'(x_\text{infl}) = 0$.
+Let $x_\text{peak}$ denote the balanced pruning rate at which $C_{S^\text{bal}}'(x_\text{peak}) = 0$.
 
-We solve for $x_\text{infl}$ to find the inflection point.
+We solve for $x_\text{peak}$ to find the peak pruning point.
 
 \begin{equation}
   d ((1 - x)^{-d-1} - c) = 0
@@ -363,20 +363,20 @@ We know $d > 0$.
 
 \begin{align}
   (1 - x)^{-d-1} - c &= 0 \\
-  (1 - x_\text{infl})^{-d-1} &= c \\
-  (1 - x_\text{infl})^{d+1} &= \frac{1}{c} \\
-  1 - x_\text{infl} &= \left( \frac{1}{c} \right)^{\frac{1}{d+1}}
+  (1 - x_\text{peak})^{-d-1} &= c \\
+  (1 - x_\text{peak})^{d+1} &= \frac{1}{c} \\
+  1 - x_\text{peak} &= \left( \frac{1}{c} \right)^{\frac{1}{d+1}}
 \end{align}
 
 \begin{equation}
-  \boxed{x_\text{infl} = 1 - \left( \frac{1}{c} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{peak} = 1 - \left( \frac{1}{c} \right)^{\frac{1}{d+1}}}
 \end{equation}
 
-With the additional shorthand that $1 - x_\text{infl} = \left( \frac{1}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the maximum viable balanced pruning rate:
+With the additional shorthand that $1 - x_\text{peak} = \left( \frac{1}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the maximum viable balanced pruning rate:
 
 \begin{align}
-    C_{S^\text{bal}}\left( x_\text{infl} \right)
-      &= c d (1-x_\text{infl}) + (1-x_\text{infl})^{-d} \\
+    C_{S^\text{bal}}\left( x_\text{peak} \right)
+      &= c d (1-x_\text{peak}) + (1-x_\text{peak})^{-d} \\
       &= c d \left( \frac{1}{c} \right)^{\frac{1}{d+1}} + \left( \frac{1}{c} \right)^{\frac{-d}{d+1}} \\
       &= c d \cdot c ^{\frac{-1}{d+1}} + c^{\frac{d}{d+1}} \\
       &= d \cdot c^{\left(1 - \frac{1}{d+1}\right)} + c^{\frac{d}{d+1}} \\
@@ -388,11 +388,11 @@ Substitute $c = \omega \cdot 2^{h'}$ for the fully expanded formulae.
 
 \begin{equation}
   \boxed{
-    C_{S^\text{bal}}\left( x_\text{infl} \right) =
+    C_{S^\text{bal}}\left( x_\text{peak} \right) =
       (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
     }
 \end{equation}
 
 \begin{equation}
-  \boxed{x_\text{infl} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{peak} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
 \end{equation}

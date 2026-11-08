@@ -203,7 +203,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
   (0.792118, 476832)
   (0.801674, 662873)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost $C_{S^\text{bal}}(x)$ for the \textsf{SLH-DSA} parameter sets.}
@@ -296,16 +296,16 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
   (0.792118, 50.016185)
   (0.801674, 49.351291)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signature budget $q_s'$ for the \textsf{SLH-DSA} parameter sets.}
 \label{fig:slhdsa-signature-budget}
 \vspace{1.5em}
 
-The inflection points of the ``short" parameter sets appear around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
+The peak pruning points of the ``short" parameter sets appear around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
 
-The inflection points of the ``fast" parameter sets occur much earlier than the ``short" parameter sets. As we will see with other examples, this phenomenon occurs because \sphincsplus parameter sets with a small layer count $d$ turn out to be much more friendly to high pruning rates.
+The peak pruning points of the ``fast" parameter sets occur much earlier than the ``short" parameter sets. As we will see with other examples, this phenomenon occurs because \sphincsplus parameter sets with a small layer count $d$ turn out to be much more friendly to high pruning rates.
 
 In no parameter set is this more apparent than in the NIST additional parameter sets proposed in SP 800-230 \cite{sp_800_230}, for which $d = 1$.
 
@@ -361,7 +361,7 @@ In no parameter set is this more apparent than in the NIST additional parameter 
   (0.999970, 67054)
   (0.999970, 66804)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost for the SP~800-230 parameter sets.}
@@ -448,7 +448,7 @@ The linear nature of the performance curves for these parameter sets indicate th
 ] coordinates {
   (0.876853, 211852)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost for the \textsf{SHRINCS} stateless parameter set.}
@@ -491,7 +491,7 @@ The improved pruning performance curve of \textsf{SHRINCS} with only this minor 
 ] coordinates {
   (0.876853, 29.477128)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signature budget for the \textsf{SHRINCS} stateless parameter set.}
@@ -557,7 +557,7 @@ The signing and verification cost for these parameter sets is often significantl
   (0.990979, 5448561)
   (0.989272, 3239734)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost for the \textsf{RLS} general-purpose parameter sets.}
@@ -621,7 +621,7 @@ The signing and verification cost for these parameter sets is often significantl
   (0.990979, 23.894700)
   (0.989272, 23.007372)
 };
-\addlegendentry{$x_\text{infl}$}
+\addlegendentry{$x_\text{peak}$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signature budget for the \textsf{RLS} general-purpose parameter sets.}
@@ -736,9 +736,9 @@ Every parameter set can be compared on this scale.
 \label{fig:relative-signing-costs}
 \vspace{1.5em}
 
-The relative speedup appears to be linear with a common slope of $-1$. The parameter sets' relative signing cost curves only diverge meaningfully beyond their inflection points. Accordingly, we have omitted the SP 800-230 SLH-DSA parameter sets from the above graph, as their curve is a featureless line with no inflection point, and graphing it would only serve to clutter the other curves.
+The relative speedup appears to be linear with a common slope of $-1$. The parameter sets' relative signing cost curves only diverge meaningfully beyond their peak pruning points. Accordingly, we have omitted the SP 800-230 SLH-DSA parameter sets from the above graph, as their curve is a featureless line with no peak pruning point, and graphing it would only serve to clutter the other curves.
 
-On the merit of relative signing speedups, we observe that parameter sets with low $d$ (fewer hypertree layers) generally fare better under more severe pruning, as their inflection points are deferred to higher balanced pruning rates, and so more (relative) signing performance can be squeezed out of pruning.
+On the merit of relative signing speedups, we observe that parameter sets with low $d$ (fewer hypertree layers) generally fare better under more severe pruning, as their peak pruning points are deferred to higher balanced pruning rates, and so more (relative) signing performance can be squeezed out of pruning.
 
 \bigskip
 

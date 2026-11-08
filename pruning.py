@@ -154,7 +154,7 @@ def generate_table_rows(psets, relative=False, diagnostics=True):
   Each data cell is the log2 signature budget, or -- when `relative=True` --
   the budget *ratio* `maxsigs'/maxsigs`, which lets every parameter set be
   compared on one shared grid. `diagnostics` enables the per-rate trace lines
-  and the `x_infl` summary printed during a verbose run.
+  and the `x_peak` summary printed during a verbose run.
   """
   rows = [['%.6f' % ((i - 1) / SAMPLES)] + [''] * len(psets) for i in range(SAMPLES + 1)]
   rows[0][0] = 'pruning_rate'
@@ -191,12 +191,12 @@ def generate_table_rows(psets, relative=False, diagnostics=True):
                             if relative else '%.6f' % log2(maxsigs_modified))
 
     if diagnostics:
-      x_infl = 1 - Decimal(1 / Decimal(w * l * 2 ** h)) ** Decimal(1 / Decimal(d + 1))
-      v = Decimal(1 - x_infl) ** d
+      x_peak = 1 - Decimal(1 / Decimal(w * l * 2 ** h)) ** Decimal(1 / Decimal(d + 1))
+      v = Decimal(1 - x_peak) ** d
       u = find_u(leaves, v, a, k, Decimal(1.0), maxsigs, tsec)
       maxsigs_modified = round(u * v * maxsigs)
-      sign_cost = w * l * d * 2 ** h * (1 - x_infl) + (1 - x_infl) ** (-d)
-      print('x_infl = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_infl, log2(maxsigs_modified), sign_cost))
+      sign_cost = w * l * d * 2 ** h * (1 - x_peak) + (1 - x_peak) ** (-d)
+      print('x_peak = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_peak, log2(maxsigs_modified), sign_cost))
       print()
 
   return rows
