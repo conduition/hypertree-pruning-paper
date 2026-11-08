@@ -1,7 +1,7 @@
 \section{Applications}
 \label{sec:6}
 
-In this section, we visualize the balanced pruning cost function $C_{S^\text{bal}}(x)$ and examine its implications when applying balanced pruning to real-world \sphincsplus parameter sets. Our aim is to assess the real-world efficacy of hypertree pruning, and determine which parameter sets, if any, are suitable candidates for pruning.
+In this section, we visualize the balanced pruning cost function $C_{S^\text{bal}}(x)$, the adjusted signature budget, and examine their implications when applying balanced pruning to real-world \sphincsplus parameter sets. Our aim is to assess the real-world efficacy of hypertree pruning, and determine which parameter sets, if any, are suitable candidates for pruning.
 
 \subsection{Parameter Sets}
 
@@ -206,6 +206,9 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signing cost $C_{S^\text{bal}}(x)$ for the \textsf{SLH-DSA} parameter sets.}
+\label{fig:slhdsa-signing-cost}
+\vspace{1.5em}
 
 \begin{tikzpicture}
 \begin{axis}[
@@ -296,6 +299,9 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signature budget $q_s'$ for the \textsf{SLH-DSA} parameter sets.}
+\label{fig:slhdsa-signature-budget}
+\vspace{1.5em}
 
 The inflection points of the ``short" parameter sets appear around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
 
@@ -358,6 +364,9 @@ In no parameter set is this more apparent than in the NIST additional parameter 
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signing cost for the SP~800-230 parameter sets.}
+\label{fig:sp230-signing-cost}
+\vspace{1.5em}
 
 The linear nature of the performance curves for these parameter sets indicate they support hypertree pruning of almost any degree, and with linear loss in signing budget. We believe this is because with only a single layer in the hypertree, the SP 800-230 parameter sets do not incur the same exponential blowup in grinding cost as their multi-layer cousins.
 
@@ -394,6 +403,9 @@ The linear nature of the performance curves for these parameter sets indicate th
 \addlegendentry{256-24}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signature budget for the SP~800-230 parameter sets.}
+\label{fig:sp230-signature-budget}
+\vspace{1.5em}
 
 
 \subsubsection{\textsf{SHRINCS}}
@@ -439,6 +451,9 @@ The linear nature of the performance curves for these parameter sets indicate th
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signing cost for the \textsf{SHRINCS} stateless parameter set.}
+\label{fig:shrincs-signing-cost}
+\vspace{1.5em}
 
 The \textsf{SHRINCS} \cite{shrincs} stateless component uses a \sphincsplus parameter set targeting a signature budget $q_s = 2^{40}$. \textsf{SHRINCS} hypertree parameters are very similar to those of SLH-DSA-SHA2-128s. The only difference between \textsf{SHRINCS} and \textsf{SLH-DSA-SHA2-128s} insofar as hypertree pruning is concerned is that the layer count $d$ is decreased by two in \textsf{SHRINCS}.
 
@@ -479,6 +494,9 @@ The improved pruning performance curve of \textsf{SHRINCS} with only this minor 
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signature budget for the \textsf{SHRINCS} stateless parameter set.}
+\label{fig:shrincs-signature-budget}
+\vspace{1.5em}
 
 
 \subsubsection{RLS}
@@ -542,6 +560,9 @@ The signing and verification cost for these parameter sets is often significantl
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signing cost for the \textsf{RLS} general-purpose parameter sets.}
+\label{fig:rls-signing-cost}
+\vspace{1.5em}
 
 \begin{tikzpicture}
 \begin{axis}[
@@ -603,6 +624,9 @@ The signing and verification cost for these parameter sets is often significantl
 \addlegendentry{$x_\text{infl}$}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Balanced-pruning signature budget for the \textsf{RLS} general-purpose parameter sets.}
+\label{fig:rls-signature-budget}
+\vspace{1.5em}
 
 \subsection{Analysis}
 
@@ -708,6 +732,9 @@ Every parameter set can be compared on this scale.
 \addlegendentry{\textsf{rls128gp3}}
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Relative signing cost $C_{S^\text{bal}}(x)/C_{S^\text{bal}}(0)$ across all surveyed parameter sets.}
+\label{fig:relative-signing-costs}
+\vspace{1.5em}
 
 The relative speedup appears to be linear with a common slope of $-1$. The parameter sets' relative signing cost curves only diverge meaningfully beyond their inflection points. Accordingly, we have omitted the SP 800-230 SLH-DSA parameter sets from the above graph, as their curve is a featureless line with no inflection point, and graphing it would only serve to clutter the other curves.
 
@@ -806,6 +833,9 @@ Another enlightening metric is the relative change in secure signature budget.
 
 \end{axis}
 \end{tikzpicture}
+\captionof{figure}{Relative signature budget reduction $\frac{q_s'}{q_s} = u(1-x)^d$ across all surveyed parameter sets.}
+\label{fig:relative-signature-budgets}
+\vspace{1.5em}
 
 The RLS general purpose parameter sets appear significantly more resistant to signature budget decay at moderate to high pruning rates, compared to other parameter sets. This seems to be wholly due to the factor $u$, which grows much larger than for other parameter sets. If we use only the provable security bound at $u = 1$, the RLS curves would fall on the opposite side of the curves for the SP 800-230 parameter sets, much closer to the FIPS-205 parameter sets and \textsf{SHRINCS}.
 
