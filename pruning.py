@@ -147,89 +147,67 @@ PARAMETER_SET_GROUPS = {
 
 SAMPLES = 512
 
-def generate_table_rows(psets):
-  rows = [['%.6f' % ((i - 1) / SAMPLES)] + [''] * (len(psets)) for i in range(SAMPLES + 1)]
+def generate_table_rows(psets, relative=False, diagnostics=True):
+  """Build the CSV rows for a set of parameter sets, sampling the balanced
+  pruning rate over `range(SAMPLES + 1)`.
+
+  Each data cell is the log2 signature budget, or -- when `relative=True` --
+  the budget *ratio* `maxsigs'/maxsigs`, which lets every parameter set be
+  compared on one shared grid. `diagnostics` enables the per-rate trace lines
+  and the `x_infl` summary printed during a verbose run.
+  """
+  rows = [['%.6f' % ((i - 1) / SAMPLES)] + [''] * len(psets) for i in range(SAMPLES + 1)]
   rows[0][0] = 'pruning_rate'
 
   for j, (pset_name, params) in enumerate(psets.items()):
-    rows[0][j+1] = pset_name
+    rows[0][j + 1] = pset_name
     h, d, w, l, a, k, maxsigs, tsec = params
-    leaves = 2**(h*d)
+    leaves = 2 ** (h * d)
 
     default = compute_sigma(leaves, a, k, maxsigs, tsec)
     u = Decimal(1.0)
 
-    print('PARAMSET %s' % (pset_name))
+    print('PARAMSET %s%s' % (pset_name, ' (relative)' if relative else ''))
     print('----------------------------------')
-    for i in range(0, SAMPLES):
-      r = Decimal(rows[i + 1][0]) # balanced pruning rate
-      v = Decimal(1 - r)**d
-
+    for i in range(SAMPLES):
+      r = Decimal(rows[i + 1][0])          # balanced pruning rate
+      v = Decimal(1 - r) ** d
 
       # too few usable leaves
       if v * leaves < 2:
         break
 
       u = find_u(leaves, v, a, k, u, maxsigs, tsec)
-
       maxsigs_modified = round(u * v * maxsigs)
       sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
 
-      print(
-        'rate = %.3f: v = 2**%.2f leaves = 2**%.2f budget = 2**%.6f sigma = 2**%.4f u = %.3f' %
-        (r, log2(v), log2(leaves * v), log2(u * v * maxsigs), log2(sigma), u)
-      )
-      assert sigma <= default or abs(sigma - default) < (1 / Decimal(2**(tsec + 20)))
-      rows[i + 1][j + 1] = '%.6f' % log2(maxsigs_modified)
+      assert sigma <= default or abs(sigma - default) < (1 / Decimal(2 ** (tsec + 20)))
+      if diagnostics:
+        print(
+          'rate = %.3f: v = 2**%.2f leaves = 2**%.2f budget = 2**%.6f sigma = 2**%.4f u = %.3f' %
+          (r, log2(v), log2(leaves * v), log2(u * v * maxsigs), log2(sigma), u)
+        )
+      rows[i + 1][j + 1] = ('%.6f' % (maxsigs_modified / maxsigs)
+                            if relative else '%.6f' % log2(maxsigs_modified))
 
-    x_infl = 1 - Decimal(1/Decimal(w*l*2**h))**Decimal(1/Decimal(d+1))
-    v = Decimal(1 - x_infl)**d
-    u = find_u(leaves, v, a, k, Decimal(1.0), maxsigs, tsec)
-    maxsigs_modified = round(u * v * maxsigs)
-    sign_cost = w * l * d * 2**h * (1 - x_infl) + (1 - x_infl)**(-d)
-    print('x_infl = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_infl, log2(maxsigs_modified), sign_cost))
-    print()
+    if diagnostics:
+      x_infl = 1 - Decimal(1 / Decimal(w * l * 2 ** h)) ** Decimal(1 / Decimal(d + 1))
+      v = Decimal(1 - x_infl) ** d
+      u = find_u(leaves, v, a, k, Decimal(1.0), maxsigs, tsec)
+      maxsigs_modified = round(u * v * maxsigs)
+      sign_cost = w * l * d * 2 ** h * (1 - x_infl) + (1 - x_infl) ** (-d)
+      print('x_infl = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_infl, log2(maxsigs_modified), sign_cost))
+      print()
 
   return rows
 
-# TODO: merge this back into above function
-def generate_table_rows_relative():
+
+def all_parameter_sets():
+  """Flatten every parameter-set group into one `{name: params}` dict."""
   all_psets = {}
   for psets in PARAMETER_SET_GROUPS.values():
-    for pset_name, pset in psets.items():
-      all_psets[pset_name] = pset
-
-
-  rows = [['%.6f' % ((i - 1) / SAMPLES)] + [''] * (len(all_psets)) for i in range(SAMPLES + 1)]
-  rows[0][0] = 'pruning_rate'
-
-  for j, (pset_name, params) in enumerate(all_psets.items()):
-    rows[0][j+1] = pset_name
-    h, d, w, l, a, k, maxsigs, tsec = params
-    leaves = 2**(h*d)
-
-    default = compute_sigma(leaves, a, k, maxsigs, tsec)
-    u = Decimal(1.0)
-
-    print('PARAMSET %s (relative)' % (pset_name))
-    print('----------------------------------')
-    for i in range(0, SAMPLES):
-      r = Decimal(rows[i + 1][0]) # balanced pruning rate
-      v = Decimal(1 - r)**d
-
-      # too few usable leaves
-      if v * leaves < 2:
-        break
-
-      u = find_u(leaves, v, a, k, u, maxsigs, tsec)
-
-      maxsigs_modified = round(u * v * maxsigs)
-      sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
-
-      assert sigma <= default or abs(sigma - default) < (1 / Decimal(2**(tsec + 20)))
-      rows[i + 1][j + 1] = '%.6f' % (maxsigs_modified / maxsigs)
-
-  return rows
+    all_psets.update(psets)
+  return all_psets
 
 
 if __name__ == "__main__":
@@ -243,4 +221,4 @@ if __name__ == "__main__":
 
   with open(path.join("tables", "relative.csv"), 'w') as fh:
     writer = csv.writer(fh)
-    writer.writerows(generate_table_rows_relative())
+    writer.writerows(generate_table_rows(all_parameter_sets(), relative=True, diagnostics=False))
