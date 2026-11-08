@@ -169,3 +169,32 @@ Approximating the ITSR security of unpruned \sphincsplus after $q_s$ signatures,
 \end{equation}
 
 where $u \ge 1$ must be found empirically for a given parameter set and pruning degree $p$.
+
+\bigskip
+
+The $k$-th \textbf{Touchard (exponential) polynomial} $T_k$, via Dobiński's formula. (\secref{s4:pcover})
+
+\begin{equation}
+  \boxed{T_k(x) = e^{-x} \sum_{\gamma=0}^\infty \gamma^k \cdot \frac{x^\gamma}{\gamma!}}
+\end{equation}
+
+\bigskip
+
+The \textbf{Stirling numbers of the second kind} $\stirlingtwo{k}{j}$, giving the expanded coefficients of $T_k$. (\secref{s4:pcover})
+
+\begin{equation}
+  \boxed{\begin{aligned}
+    T_k(x) &= \sum_{i=0}^k \stirlingtwo{k}{i}\, x^i \\
+    \stirlingtwo{k}{j} &= \frac{1}{j!} \sum_{i=0}^j (-1)^{j-i} \binom{j}{i} i^k
+  \end{aligned}}
+\end{equation}
+
+\bigskip
+
+Polynomial approximation of the \textbf{restorative cofactor} $u$: the smallest positive root $u \ge 1$ of the degree-$k$ polynomial obtained by substituting $P_\text{cover}(\lambda) \approx t^{-k} T_k(\lambda)$ into the balance $v \cdot P_\text{cover}(u\lambda) = P_\text{cover}(\lambda)$. (\secref{s4:pcover})
+
+\begin{equation}
+  \boxed{f(u) = v \cdot T_k(u \lambda) - T_k(\lambda) = 0}
+\end{equation}
+
+where $\lambda = \frac{q_s}{b}$, $v = 1 - \frac{p}{b}$, and $k$ are fixed by the parameter set and pruning configuration.
