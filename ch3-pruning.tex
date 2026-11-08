@@ -77,9 +77,9 @@ For practical usage, surrogates should also be fast to generate.
 
 A simple pragmatic choice would be the null hash, of all zero bytes. Using the null hash as a surrogate to prune OTS leaves is fast, transparently inert, and requires minimal implementation complexity.
 
-However, the null hash is also clearly identifiable, so if the signer would prefer their key's pruning properties to remain private, surrogates should also be \emph{distinct} (across all leaves), \emph{indistinguishable} (from unpruned OTS public keys), and placed in random positions (see \secref{s4:prp}).
+However, the null hash is also clearly identifiable, so if the signer would prefer their key's pruning properties to remain private, surrogates should also be \emph{distinct} (across all leaves), \emph{indistinguishable} (from unpruned OTS public keys), and placed in random positions (see \appref{appendix:prp}).
 
-We stress that in \secref{s4:reduction}, we only prove security for \emph{distinct, PRF-generated surrogates}, and so recommend pruning implementations follow the techniques used in \secref{s4:prp} even if privacy is not a concern.
+We stress that in \secref{s4:reduction}, we only prove security for \emph{distinct, PRF-generated surrogates}, and so recommend pruning implementations follow the techniques used in \appref{appendix:prp} even if privacy is not a concern.
 
 \subsection{Hypertree Pruning}
 

@@ -198,3 +198,80 @@ Polynomial approximation of the \textbf{restorative cofactor} $u$: the smallest 
 \end{equation}
 
 where $\lambda = \frac{q_s}{b}$, $v = 1 - \frac{p}{b}$, and $k$ are fixed by the parameter set and pruning configuration.
+
+\section{Randomizing Surrogate Positions}
+\label{appendix:prp}
+
+In this section we show how to build an efficient surrogate predicate function, to deterministically shuffle the position of surrogates in an XMSS tree in a way that is efficient for access during randomizer grinding, but unpredictable to any adversary. This improves signer privacy, making it harder (but not impossible!) to distinguish pruned signers from unpruned signers.
+
+\bigskip
+
+The primitive we need is a keyed pseudorandom permutation on $\{0, 1\}^{h'}$.
+
+$$ \mathbf{PRP}: \{0, 1\}^n \times \{0, 1\}^{h'} \to \{0, 1\}^{h'} $$
+
+\begin{definition}[Pseudorandom Permutation]
+  Let $\mathcal P$ be the set of all permutations $f: \{0, 1\}^{h'} \to \{0, 1\}^{h'}$.
+
+  A function $\mathbf{PRP}: \{0, 1\}^n \times \{0, 1\}^{h'} \to \{0, 1\}^{h'}$ is a pseudorandom permutation iff:
+
+  \begin{itemize}
+    \item For any key $K \in \{0, 1\}^n$, $\mathbf{PRP}_K : \{0, 1\}^{h'} \to \{0, 1\}^{h'}$ is a bijection.
+    \item For any key $K \in \{0, 1\}^n$ and any bitstring $i \in \{0, 1\}^{h'}$, there is an efficient algorithm to compute $\mathbf{PRP}_K(i)$.
+    \item For any polynomial time distinguisher algorithm $\mathcal A$ given access to a PRP oracle, we have
+
+    $$ \left| \Pr \left[ \mathcal A^{\mathbf{PRP}_K}() = 1: K \rand \{0, 1\}^n \right] - \Pr \left[ \mathcal A^f() = 1 : f \rand \mathcal P \right] \right| < \mathsf{negl}(n) $$
+  \end{itemize}
+
+  $\mathbf{PRP}$ forms a \emph{family} of permutations, and sampling a key $K \rand \{0, 1\}^n$ selects a permutation $\mathbf{PRP}_K \in \mathbf{PRP}$.
+
+  We say that $\mathbf{PRP}$ is \emph{efficiently invertible} iff for any $K \in \{0, 1\}^n$ there exists an efficient algorithm to compute the inverse $\mathbf{PRP}_K^{-1}(\mathbf{PRP}_K(i)) = i$ for any $i \in \{0, 1\}^{h'}$.
+\end{definition}
+
+Written $\mathbf{PRP}_K(\cdot)$, a pseudorandom permutation bijectively maps between bit strings of $h'$ bits, such that the resulting permutation on the hypercube $\{0, 1\}^{h'}$ is indistinguishable from a random permutation unless the key $K$ is known. For the purpose of hypertree pruning, we interpret these bit strings as integers in $\mathbb Z_{2^{h'}}$.
+
+We derive the key $K \in \{0, 1\}^n$ pseudorandomly for every XMSS tree, e.g. via a PRF evaluated on a unique tweak $T \in \mathcal T$. This is so that every XMSS tree has a distinct permutation of surrogate positions.
+
+Let $p$ be the pruning degree. To identify if a specific OTS leaf at index $i \in \mathbb Z_{2^{h'}}$ must be pruned, we simply check if
+
+\begin{equation}
+  \mathbf{PRP}_K(i) < p
+\end{equation}
+
+By its properties as a permutation, $\mathbf{PRP}_K$ only returns a value less than $p$ for exactly $p$ inputs in $[0, 2^{h'})$, meaning it selects exactly $p$ surrogates, while admitting efficient random access.
+
+Each evaluation of $\mathbf{PRP}_K$ incurs a small $O(1)$ cost. During the randomizer grinding hot loop of pruned \sphincsplus, for each XMSS tree above the selected FTS candidate, we need only derive the PRP key $K$ and invoke $\mathbf{PRP}_K$ once on a single leaf position to determine whether the candidate's ancestor hypertree nodes are pruned.
+
+During signing, we must produce a bit-map
+
+\begin{equation}
+  B := \{ \mathbf{PRP}_K(i) < p \}_{i=0}^{2^{h'} - 1}
+\end{equation}
+
+of length $2^{h'}$. The zeros of $B$ indicate the positions of unpruned OTS keys, and the ones indicate the positions of surrogates. While $B$ need not be fully materialized in memory all at once, a naive implementation might assume we require $2^{h'}$ invocations of $\mathbf{PRP}_K$.
+
+However if $\mathbf{PRP}$ is \emph{efficiently invertible}, then we only need at most $\min \left( p, 2^{h'} - p \right)$ invocations.
+
+Interpret the bit-map $B$ as a little-endian integer $B < 2^{2^{h'}}$.
+
+\begin{equation}
+  B = \sum_{i = 0}^{2^{h'} - 1} 2^i \cdot \left( \mathbf{PRP}_K(i) < p \right)
+\end{equation}
+
+The contributing $p$ terms are those for which $\mathbf{PRP}_K(i) < p$, which we can enumerate in $p$ terms using the inverse PRP.
+
+\begin{equation}
+  B = \sum_{x = 0}^{p-1} 2^{\mathbf{PRP}_K^{-1}(x)}
+\end{equation}
+
+If $p \ge 2^{h' - 1}$, then we may compute $B$ more efficiently via the complement
+
+\begin{equation}
+  B = 2^{2^{h'}} - 1 - \sum_{x = p}^{2^{h'} - 1} 2^{\mathbf{PRP}_K^{-1}(x)}
+\end{equation}
+
+For a concrete primitive, we suggest a Feistel cipher \cite{feistel} instantiated with AES for the round function, which gives a concise and performant implementation with modern AES CPU intrinsics. For all realistic $h' \le 256$, AES provides enough random bits to preserve the security properties of Feistel at $O(1)$ cost. Alternatively one may instantiate a Feistel cipher with a secure PRF providing the round function.
+
+We note some outputs of $\mathbf{PRP}_K$ may be readily cached, such as those used for the root XMSS tree in \xmssmt and \sphincsplus.
+
+We leave open the possibility that there may exist more efficient surrogate predicate functions.
