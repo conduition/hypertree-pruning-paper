@@ -67,10 +67,8 @@ def compute_sigma(leaves, a, k, sigs, tsec):
     t = qhitprob(leaves, sigs, r)
     sigma += t * forgeryprob(a, r, k)
     done += t
-    r += 1
     if done >= donelimit(tsec): break
 
-  sigma += min(0, 1 - done)
   return sigma
 
 

@@ -297,11 +297,11 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
 \end{axis}
 \end{tikzpicture}
 
-The inflection points of the ``short" parameter sets appears around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
+The inflection points of the ``short" parameter sets appear around $x \approx 0.75$, beyond which the grinding cost term of $C_{S^\text{bal}}$ begins to dominate.
 
-The inflection points of the ``fast" parameter sets occurs much earlier than the ``short" parameter sets. As we will see with other examples, this phenomenon occurs because \sphincsplus parameter sets with a small layer count $d$ turn out to be much more friendly to high pruning rates.
+The inflection points of the ``fast" parameter sets occur much earlier than the ``short" parameter sets. As we will see with other examples, this phenomenon occurs because \sphincsplus parameter sets with a small layer count $d$ turn out to be much more friendly to high pruning rates.
 
-In no parameter sets is this more apparent than in the NIST additional parameter sets proposed in SP 800-230 \cite{sp_800_230}, for which $d = 1$.
+In no parameter set is this more apparent than in the NIST additional parameter sets proposed in SP 800-230 \cite{sp_800_230}, for which $d = 1$.
 
 \begin{tikzpicture}
 \begin{axis}[
@@ -810,7 +810,7 @@ Another enlightening metric is the relative change in secure signature budget.
 
 The RLS general purpose parameter sets appear significantly more resistant to signature budget decay at moderate to high pruning rates, compared to other parameter sets. This seems to be wholly due to the factor $u$, which grows much larger than for other parameter sets. If we use only the provable security bound at $u = 1$, the RLS curves would fall on the opposite side of the curves for the SP 800-230 parameter sets, much closer to the FIPS-205 parameter sets and \textsf{SHRINCS}.
 
-We hypothesize this to be due to the relative disparity between the signature budget and hypertree size for RLS parameter sets. The RLS general-purpose parameter sets target a signature budget of $2^{30}$, while most have over $2^{42}$ FTS leaves before pruning. After pruning, even of high rates like $x = 0.75$, the signature budget remains significantly smaller than the number of unpruned FTS leaves, and so less adjustment is needed to keep the same security level.
+We hypothesize this to be due to the relative disparity between the signature budget and hypertree size for RLS parameter sets. The RLS general-purpose parameter sets target a signature budget of $2^{30}$, while most have over $2^{42}$ FTS leaves before pruning. After pruning, even at high rates like $x = 0.75$, the signature budget remains significantly smaller than the number of unpruned FTS leaves, and so less adjustment is needed to keep the same security level.
 
 However, this is clearly not the only requirement for pruning-friendliness, as \textsf{SHRINCS} also has a much larger FTS leaf count ($2^{45}$) than signature budget $2^{40}$, and yet its budget decays much faster than RLS.
 

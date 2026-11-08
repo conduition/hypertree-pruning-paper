@@ -8,7 +8,7 @@ In this section, we more closely explore pruning strategies and find optimal str
 
 In \secref{sec:3}, we described how any pruning strategy applied to \xmssmt or \sphincsplus results in a number $p$ of bottom-layer OTS leaves being rendered unusable. The number $p$ holds a great deal of importance to determining the secure signature budget of a hypertree-based signature scheme like \xmssmt or \sphincsplus, as explored in \secref{sec:4}, as higher $p$ means less signature budget.
 
-in \secref{s3:lower-layer-pruning}, we observed that pruning an OTS leaf seems to have variable effects on this critical number $p$ depending on the position of the XMSS tree and the pruning degree of child trees, but stopped short of finding pruning strategies which minimize $p$.
+In \secref{s3:lower-layer-pruning}, we observed that pruning an OTS leaf seems to have variable effects on this critical number $p$ depending on the position of the XMSS tree and the pruning degree of child trees, but stopped short of finding pruning strategies which minimize $p$.
 
 % In this section, we describe a simple framework to make pruning easier to reason about, wherein we prune entire \emph{layers} at a time, rather than pruning individual XMSS trees.
 
@@ -322,7 +322,7 @@ The minimum of the cost function $C_{S^\text{bal}}$ demarcates this inflection p
 
 For \xmssmt, the balanced pruning inflection point is reached at $C_{S^\text{bal}}(1 - \frac{1}{2^{h'}})$, i.e. all but one leaf pruned from every XMSS tree.
 
-For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution the maximum viable balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
+For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution for the maximum viable balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
 
 For convenience, let $c = \omega \cdot 2^{h'}$ be the hashing cost of generating an unpruned XMSS tree. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$.
 

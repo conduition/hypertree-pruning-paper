@@ -51,13 +51,13 @@ A \emph{surrogate} is a byte string generated without using the OTS scheme's key
 The number of pruned OTS leaves in an XMSS tree is called its \emph{pruning degree}.
 \end{definition}
 
-As OTS key-generation dominates XMSS runtime, the computational work saved in generating a pruned XMSS tree of height is directly proportional to its pruning degree.
+As OTS key-generation dominates XMSS runtime, the computational work saved in generating a pruned XMSS tree of height $h$ is directly proportional to its pruning degree.
 
 \begin{definition}[Pruning Rate]
 The fraction of OTS leaves in an XMSS tree which are pruned is called its \emph{pruning rate}. An unpruned XMSS tree with $2^h$ leaves has pruning rate $r = 0$. A tree with a pruning degree of $p$ has a pruning rate of $r = \frac{p}{2^h}$.
 \end{definition}
 
-Speedup and signature budget reductions from XMSS pruning are proportional to $(1 - r)^{-1}$.
+Speedup from XMSS pruning is proportional to $(1 - r)^{-1}$, while the signature budget reduction is proportional to $(1 - r)$.
 
 \begin{definition}[Pruning Strategy]
 A \emph{pruning strategy} is a signer-controlled algorithm that determines which OTS leaf keys to prune.
@@ -223,7 +223,7 @@ Recall that in hypertree-based signature schemes like \sphincsplus and \xmssmt, 
   For an XMSS tree of height $h'$, we say the tree is \emph{maximally pruned} if $2^{h'} - 1$ OTS leaves are pruned.
 \end{definition}
 
-Pruning the root tree also affects signing performance. In an unpruned hypertree, the signer must generate $d$ XMSS trees each with $2^{h'}$ OTS leaves, so signer must compute roughly $d \cdot 2^{h'}$ OTS key-generations. With a root tree pruned to degree $p$, this work reduces to $d \cdot 2^{h'} - p$.
+Pruning the root tree also affects signing performance. In an unpruned hypertree, the signer must generate $d$ XMSS trees each with $2^{h'}$ OTS leaves, so the signer must compute roughly $d \cdot 2^{h'}$ OTS key-generations. With a root tree pruned to degree $p$, this work reduces to $d \cdot 2^{h'} - p$.
 
 Root tree pruning is not as significant of a speedup for signing as for key-generation. In \sphincsplus any signing speedup is further diminished by the computational burdens of randomizer grinding and FTS signing. It turns out pruning the root tree is a poor strategy if one's goal is to improve signing speed. In \secref{sec:5} we describe an optimal pruning strategy to improve signing performance.
 
