@@ -99,6 +99,8 @@ The rest of this section will pursue an optimal pruning strategy for signing, wh
 An \emph{even} hypertree is a hypertree in which every XMSS tree \textbf{in a given layer} contain the same number of usable OTS leaves as one-another.
 \end{definition}
 
+We consider only \emph{even} hypertrees for the remainder of this section.
+
 \begin{definition}[Regular Hypertree]
 An $m$-regular hypertree is a hypertree in which all XMSS trees across every layer contain the same number $m$ of usable OTS leaves.
 \end{definition}
@@ -107,106 +109,53 @@ Any unpruned \sphincsplus or \xmssmt hypertree with XMSS trees of height $h'$ is
 
 \bigskip
 
-Consider an $m$-regular hypertree which we would like to prune by applying layer pruning with degree 1, i.e. by removing one OTS leaf from every XMSS tree in a given layer. We need only choose one of the $d$ layers to prune.
-
-We will now show that applying layer pruning with degree 1 to \emph{any} layer of a regular hypertree has the same effects on performance and security, regardless of which layer is pruned.
-
-To show the performance effects are equivalent, we prove that layer pruning has a uniform effect on OTS key-generations in an even hypertree, regardless of which layer is pruned or whether the hypertree is regular.
-
-\begin{theorem}
-\label{s5:uniform-performance}
-Let $S^i$ denote the pruning strategy which uniformly prunes layer $i$ of a hypertree, with pruning degree at most 1. Then $$ S^1_s = S^2_s = ... = S^d_s $$ when applied to any of the $d$ layers of an \emph{even} hypertree.
-\end{theorem}
-
-\begin{proof}
-This fact follows naturally from the property that a hypertree signer must generate at least one OTS key for each layer when signing. Regardless of which layer is pruned, the signer saves exactly one OTS key generation during signing, or else the last OTS leaf in the layer is pruned and the hypertree is unusable.
-
-Let $d$ be the number of layers in an even hypertree. Let $\{m_1, m_2, ... m_d\}$ denote the quantities of unpruned OTS leaves per XMSS tree in the respective layers of the hypertree: Every XMSS tree in layer $i$ has exactly $m_i$ unpruned OTS leaves. The number of OTS key-generations performed during signing is $S^i_s(x) = \sum_{j=1}^d m_j - x$, with $x \in \{0, 1\}$. Note $S^i_s(x)$ does not depend on the layer index $i$ and so we have proven $S^i_s = S^j_s$ for any $i, j \le d$.
-\end{proof}
-
-Note especially that this theorem does not need the hypertree to be regular.
-
-Next we must show that the number of bottom-layer leaves pruned is the same regardless of which layer is pruned on a regular hypertree.
-
-\begin{theorem}
-\label{s5:uniform-security}
-Let $S^i$ denote the pruning strategy which prunes layer $i$ of a hypertree with pruning degree at most 1. If the target hypertree is regular, then $$ S^1_p = S^2_p = ... = S^d_p $$ for all $d$ layers of the hypertree.
-\end{theorem}
-
-\begin{proof}
-Let $d$ be the number of layers in an $m$-regular hypertree. Pruning a leaf from the root tree (layer index $d$) will remove $m^{d-1}$ bottom-layer leaves. This is the same number of bottom-layer leaves we would remove if we prune one OTS leaf from each of the $m$ XMSS trees in layer $d - 1$. Each of the $m$ OTS leaves pruned in the 2nd-to-top layer (index $d - 1$) has $m^{d-2}$ descendant leaves on the bottom-layer, for a total of $m \cdot m^{d-2} = m^{d-1}$ bottom-layer leaves pruned.
-
-In general, pruning any layer $i$ of an $m$-regular hypertree with pruning degree 1 will remove $m^{d - i}$ OTS leaves on that layer, each of which has $m^{i - 1}$ descendant leaves on the bottom-layer, for a total of
-
-\begin{align}
-S^i_p(x) &= x \cdot m^{d - i} \cdot m^{i - 1} \\
-         &= x \cdot m^{d - 1}
-\end{align}
-
-bottom-layer leaves pruned. Note $S^i_p(x)$ does not depend on the layer index $i$ and so we have proven that $S^i_p = S^j_p$ for any $i, j \le d$.
-\end{proof}
-
-Finally, we define the strategy of \emph{balanced pruning}, and prove it optimal for signing.
+Next, we define the strategy of \emph{balanced pruning}, and prove it optimal for signing.
 
 \begin{definition}[Balanced Pruning]
-  \emph{Balanced pruning} is the pruning strategy which prunes every layer in a hypertree to the same degree, i.e. every XMSS tree in the hypertree has the same number of OTS leaves pruned.
+  \emph{Balanced pruning} is the pruning strategy which prunes every layer in a hypertree to the same degree, i.e. the hypertree has been pruned such that it is regular.
 \end{definition}
 
 Let $S^\text{bal} = (S_k^\text{bal}, S_s^\text{bal}, S_p^\text{bal})$ be the balanced pruning strategy metrics, which take an input parameter $0 \le x \le 1$ indicating the fraction of the $2^{h'}$ OTS keys to prune from every XMSS tree.
 
 \begin{theorem}
-$S^\text{bal}$ is the optimal pruning strategy for signing.
+  $S^\text{bal}$ is the optimal pruning strategy for signing.
 \end{theorem}
 
 \begin{proof}
-Theorems \hyperref[s5:uniform-performance]{\ref{s5:uniform-performance}} and \hyperref[s5:uniform-security]{\ref{s5:uniform-security}} taken together show that pruning one layer in a regular hypertree with degree 1 has an equivalent effect on performance and security regardless of which layer is pruned.
+  Consider an even hypertree, pruned with strategy $S'$, whose layers retain usable OTS keys of counts $\{m_1, m_2, ... m_d\}$, with all $0 < m_i < 2^{h'}$. Balanced pruning is the special case where $m_i = m_j$ for all $i, j \le d$.
 
-Given the free choice of which layer to prune, we ought to prune the root tree first since doing so also improves key-generation performance as well as signing performance. From this fact we derive the first rule of the signing-optimal pruning strategy.
+  We have the signing cost
 
-\begin{pruning-rule}[Root First]
-\label{s5:root-first}
-If the hypertree is regular, then prune one leaf from the root tree first.
-\end{pruning-rule}
+  \begin{equation}
+    S'_s(x) = \sum_{i=1}^d m_i
+  \end{equation}
 
-Since \sphincsplus and \xmssmt hypertrees are always $2^{h'}$-regular, this means the first step in any optimal pruning algorithm for either scheme must be pruning a single leaf from the root XMSS tree.
+  Each layer $i$ has $m_i$ OTS keys, and each key on layer $i > 1$ certifies an XMSS tree containing $m_{i - 1}$ child OTS keys, fanning out to $\prod_{i=1}^d m_i$ FTS keys on the bottom-layer. The total number of bottom level leaves pruned by this strategy is
 
-After doing so, the full $d$-layer hypertree is no longer regular, but if one thinks of the XMSS layers below the root tree as independent child hypertrees with $d - 1$ layers, then it is clear that these child hypertrees are $2^{h'}$-regular, and so by theorems \ref{s5:uniform-performance} and \ref{s5:uniform-security}, pruning any layer of those child trees will have the same effect on signing performance and security.
+  \begin{equation}
+    S'_p(x) = 2^{d h'} - \prod_{i=1}^d m_i
+  \end{equation}
 
-Therefore we have only two material choices for where to prune next: Do we prune another leaf from the root tree again, or do we prune a leaf from a lower layer?
+  By AM-GM, we have that
 
-By \hyperref[s5:uniform-performance]{theorem \ref{s5:uniform-performance}}, both choices are equivalent in their effect on the number of OTS key-generations - they both decrement it by 1. However, the two choices are \emph{not} equivalent in their effect on the number of bottom-layer leaves pruned.
+  \begin{align}
+    \frac{\sum_{i=1}^d m_i}{d} &\ge \left(\prod_{i=1}^d m_i \right)^{\frac{1}{d}} \\
+    \left( \frac{\sum_{i=1}^d m_i}{d} \right)^d &\ge \prod_{i=1}^d m_i
+  \end{align}
 
-If we prune another leaf from the root tree, we will prune $2^{h - h'}$ bottom-layer leaves, as in the previous step. However, pruning a leaf from any of the lower-level XMSS layers has a different effect.
+  and the maximum of $\prod_{i=1}^d m_i$ for $m_i \in \mathbb R$ is the equality, reached when $m_i = m_j$ for all $i, j \le d$.\footnote{For hypertree pruning, pruning degrees would clearly be integers, not reals, and so for some sums $\sum_{i=0}^d m_i$, balanced pruning with all $m_i = m_j$ is impossible. In these cases, any pruning strategy for which all $|m_i - m_j| \le 1$ is an optimal strategy.}
 
-Let us explore if we pruned a leaf from the 2nd-to-top layer. Since we already pruned one leaf from the root tree, there are now only $2^{h'} - 1$ such unpruned XMSS trees remaining in the 2nd-to-top layer. Pruning a leaf of one such tree will prune $2^{h - 2 h'}$ bottom-layer leaves. Thus, pruning a leaf from each of the $2^{h'} - 1$ XMSS trees in the 2nd-to-top layer will result in removing $$ 2^{h - 2h'} \cdot (2^{h'} - 1) = 2^{h - h'} - 2^{h - 2h'} $$ bottom-layer leaves: \textbf{exactly $2^{h - 2h'}$ leaves fewer than if we had pruned the root tree again!}
+  \begin{align}
+    \left( \frac{d m}{d} \right)^d &= m^d \\
+    m^d &= m^d
+  \end{align}
 
-Therefore the optimal choice to minimize the number of pruned bottom-layer leaves (which minimizes the drawbacks of pruning) would be to leave the root tree as-is, and instead prune one of the lower-level XMSS layers, all of which by the same logic have equivalent effects.
+  For a fixed signing cost $S'_s(x) = \sum_{i=1}^d m_i$, the number of usable FTS leaves is at most $\left( \frac{S'_s(x)}{d} \right)^d$. This maximum is reached only when $m_1 = m_2 = ... = m_d$ which is balanced pruning.
 
-If we prune an OTS leaf from the 2nd-to-top layer, then this same reasoning can be applied recursively to show the optimal follow-up is to prune a leaf from the 3rd-to-top XMSS layer, and then again with the 4th-to-top XMSS layer. This proceeds until we have pruned one leaf from every XMSS layer in the hypertree, whereupon every layer has the same number of leaves $2^{h'} - 1$, and we have acquired a $(2^{h'}-1)$-regular hypertree. We can then resume pruning from the top of the tree again following \hyperref[s5:root-first]{Rule \ref{s5:root-first}}, and repeat this procedure until we have pruned sufficiently to meet performance requirements.
-
-We thus derive the only other necessary rule for signing-optimal pruning.
-
-\begin{pruning-rule}[Child Root]
-\label{s5:child-root}
-  If the hypertree is not regular, then prune from the topmost layer of the largest regular child hypertree.
-\end{pruning-rule}
-
-If we start with a regular hypertree and prune one layer at a time by following rules \hyperref[s5:root-first]{Rule \ref{s5:root-first}} and \hyperref[s5:child-root]{Rule \ref{s5:child-root}} at all times, we find the optimal pruning procedure is
-
-\begin{itemize}
-  \item Prune the root tree at layer $d$.
-  \item Prune layer $d-1$.
-  \item Prune layer $d-2$.
-  \item ...
-  \item Prune layer $1$.
-  \item Prune the root tree at layer $d$ again.
-  \item Prune layer $d-1$ again.
-  \item Prune layer $d-2$ again.
-  \item ...
-\end{itemize}
-
-This sequence repeats until pruning stops, or the hypertree becomes unusable. The result of following this algorithm is that, at certain intervals, all layers - indeed, all XMSS trees across every layer - are pruned to an equal degree, which is exactly the strategy of balanced pruning.
+  Therefore, the FTS pruning cost $S'_p(x)$ is minimized by balanced pruning.
 \end{proof}
+
+Intuitively: Given an even hypertree pruned whose layers are pruned with an unbalanced strategy, it is always possible to improve on that strategy by balancing the pruning across all XMSS layers. Balanced pruning is the only strategy which cannot be improved, and is therefore optimal for signing.
 
 \subsubsection{Balanced Pruning Cost Metrics}
 \label{s5:balanced-pruning-cost-metrics}
