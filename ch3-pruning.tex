@@ -39,7 +39,7 @@ A merkle node whose children are all pruned may be substituted by a single surro
 \label{definitions}
 
 \begin{definition}[Signature Budget]
-The \emph{signature budget} of a hash-based keypair is the number of unique signatures the keypair can issue before the security of the keypair against forgery drops below a target parameter $\lambda$ bits. The signature budget is exhausted once issuing another signature would cause the probability of an attacker succeeding in a forgery attempt to exceed $\frac{1}{2^\lambda}$.
+The \emph{signature budget} $q_s$ of a hash-based keypair is the maximum number of signatures that keypair is designed to issue while retaining its target security level.
 \end{definition}
 
 \begin{definition}[Surrogate]
