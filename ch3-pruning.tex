@@ -168,6 +168,8 @@ E[\text{\# candidates}] &= \frac{2^h}{2^h - p} \\
 
 We define $E[\text{\# candidates}]$ to be the \emph{grinding cost} of a pruning strategy: Each grinding attempt that samples a candidate results in a constant amount of hashing work (namely sampling $\mathbf{R}$ and evaluating $\hmsg$). This metric will be important later, when we seek optimal pruning strategies.
 
+Since $\hmsg$ absorbs $\mathbf R$ \emph{before} the message $M$, the per-attempt grinding cost is cheap only if $M$ is first compressed to a fixed-size digest (e.g. by prehashing) or if $M$ is otherwise of bounded length. We assume one of these, so randomizer grinding costs a bounded, constant amount of hashing work per attempt. If the message itself can be resampled instead of the randomizer, this presents an even cheaper grinding loop. \textbf{Pruning \sphincsplus signers must not sign messages of unbounded length directly}, as randomizer grinding on a long message could trigger significant computational work.
+
 \subsection{Signature Budget}
 
 Hypertree-based signature schemes are parameterized to target a prescribed limit on the number of signing queries which the signer can safely answer. As defined in \secref{definitions}, we refer to this as the \emph{signature budget} of a keypair.
