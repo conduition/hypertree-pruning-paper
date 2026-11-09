@@ -54,7 +54,7 @@ We need first to define what an \emph{optimal} pruning strategy is.
 
 \paragraph{Optimal Pruning.} Informally, an optimal pruning strategy is one which minimizes the number of bottom-layer leaves pruned from the hypertree, while maximizing the expected number of OTS key-generations saved during a particular operation, such as key-generation or signing.
 
-More precisely, the quantifiable properties of a pruning strategy $S = (S_k, S_s, S_p)$ are described by three functions $S_k(x)$, $S_s(x)$, and $S_p(x)$, where $0 \le x \le 1$ is a tuning parameter the strategy can use to control the extent of pruning.\footnote{Example: At $x = 0$ no bottom-layer leaves have been pruned, while at $x = 1$ all leaves have been pruned.}
+More precisely, the quantifiable properties of a pruning strategy $S = (S_k, S_s, S_p)$ are described by three functions $S_k(x)$, $S_s(x)$, and $S_p(x)$, where $0 \le x \le 1 - 2^{-h'}$ is a tuning parameter the strategy can use to control the extent of pruning.\footnote{Example: At $x = 0$ no bottom-layer leaves have been pruned, while at $x = 1 - 2^{-h'}$ all but one bottom-layer leaf per XMSS tree have been pruned, the maximum viable pruning rate.}
 
 \begin{itemize}
   \item $S_k(x)$ is the expected number of OTS key generations needed for hypertree key-generation.
@@ -70,7 +70,7 @@ Informally, there must be no way to generate the root tree with the same number 
 
 The optimal pruning strategy for key-generation is elementary. There is only one XMSS tree available to prune: the root tree. Pruning any leaf in the root tree has the same effect as pruning any other. Each leaf pruned from the root tree results in a linear improvement in key-generation performance, and a linear increase in the number of pruned bottom-layer FTS leaves. To maximize key-generation performance at the cost of signature budget, we may simply use \emph{maximal pruning}: prune all but one leaf of the XMSS root tree.
 
-Let $S^\text{root} = (S_k^\text{root}, S_s^\text{root}, S_p^\text{root})$ be the root tree pruning strategy metrics, which take an input parameter $0 \le x \le 1$ indicating the fraction of the $2^{h'}$ OTS keys to prune from the root tree.
+Let $S^\text{root} = (S_k^\text{root}, S_s^\text{root}, S_p^\text{root})$ be the root tree pruning strategy metrics, which take an input parameter $0 \le x \le 1 - 2^{-h'}$ indicating the fraction of the $2^{h'}$ OTS keys to prune from the root tree.
 
 With a hypertree of height $h$, we find that
 
@@ -115,7 +115,7 @@ Next, we define the strategy of \emph{balanced pruning}, and prove it optimal fo
   \emph{Balanced pruning} is the pruning strategy which prunes every layer in a hypertree to the same degree, i.e. the hypertree has been pruned such that it is regular.
 \end{definition}
 
-Let $S^\text{bal} = (S_k^\text{bal}, S_s^\text{bal}, S_p^\text{bal})$ be the balanced pruning strategy metrics, which take an input parameter $0 \le x \le 1$ indicating the fraction of the $2^{h'}$ OTS keys to prune from every XMSS tree.
+Let $S^\text{bal} = (S_k^\text{bal}, S_s^\text{bal}, S_p^\text{bal})$ be the balanced pruning strategy metrics, which take an input parameter $0 \le x \le 1 - 2^{-h'}$ indicating the fraction of the $2^{h'}$ OTS keys to prune from every XMSS tree.
 
 \begin{theorem}
   $S^\text{bal}$ is the optimal pruning strategy for signing.
@@ -162,7 +162,7 @@ Intuitively: Given an even hypertree pruned whose layers are pruned with an unba
 
 We derive formulas for the metrics $S^\text{bal}_k$, $S^\text{bal}_s$, and $S^\text{bal}_p$.
 
-As with root tree pruning, let input parameter $0 \le x \le 1$ describe the fraction of OTS keys to prune, but now $x$ describes the fraction of OTS leaves to prune from \emph{every} XMSS tree in the hypertree.
+As with root tree pruning, let input parameter $0 \le x \le 1 - 2^{-h'}$ describe the fraction of OTS keys to prune, but now $x$ describes the fraction of OTS leaves to prune from \emph{every} XMSS tree in the hypertree.
 
 Key generation cost is the same as for root tree pruning: $x \cdot 2^{h'}$ OTS key-generations saved.
 
@@ -244,7 +244,7 @@ hash evaluations.\footnote{\textbf{Caveat}: This \xmssmt cost analysis covers on
 
 Recall in \secref{s4:itsr} we showed that reducing the number of usable bottom-layer FTS keys by a fraction $v < 1$ is secure provided we also update the signature budget $q_s' = u v q_s$, with $u \ge 1$.
 
-For a balanced pruning rate $0 \le x \le 1$, the number of unpruned bottom-layer leaves is
+For a balanced pruning rate $0 \le x \le 1 - 2^{-h'}$, the number of unpruned bottom-layer leaves is
 
 $$
 \left(2^{h'} (1-x)\right)^d = 2^{dh'} (1-x)^d
@@ -266,7 +266,7 @@ We observe that for \xmssmt, the signing cost is a linear function of $x$ with n
 The minimum of the cost function $C_{S^\text{bal}}$ demarcates this peak pruning point. At the minimum of $C_{S^\text{bal}}$ we acquire the best possible signing performance improvement which can be achieved with balanced hypertree pruning. Increasing the pruning rate beyond this point will only degrade performance, while also worsening security. We call this the \emph{balanced pruning peak point}.
 
 \begin{definition}[Balanced pruning peak point]
-  For a balanced pruning cost function $C_{S^\text{bal}}(x)$, the \emph{balanced pruning peak point} is the point $(x, C_{S^\text{bal}}(x))$ at which $0 \le x \le 1$ and the first-order derivative $C_{S^\text{bal}}'(x) = 0$.
+  For a balanced pruning cost function $C_{S^\text{bal}}(x)$, the \emph{balanced pruning peak point} is the point $(x, C_{S^\text{bal}}(x))$ at which $0 \le x \le 1 - 2^{-h'}$ and the first-order derivative $C_{S^\text{bal}}'(x) = 0$.
 \end{definition}
 
 For \xmssmt, the balanced pruning peak point is reached at $C_{S^\text{bal}}(1 - \frac{1}{2^{h'}})$, i.e. all but one leaf pruned from every XMSS tree.
