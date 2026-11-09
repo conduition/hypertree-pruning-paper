@@ -54,10 +54,10 @@ The number of pruned OTS leaves in an XMSS tree is called its \emph{pruning degr
 As OTS key-generation dominates XMSS runtime, the computational work saved in generating a pruned XMSS tree of height $h$ is directly proportional to its pruning degree.
 
 \begin{definition}[Pruning Rate]
-The fraction of OTS leaves in an XMSS tree which are pruned is called its \emph{pruning rate}. An unpruned XMSS tree with $2^h$ leaves has pruning rate $r = 0$. A tree with a pruning degree of $p$ has a pruning rate of $r = \frac{p}{2^h}$.
+The fraction of OTS leaves in an XMSS tree which are pruned is called its \emph{pruning rate}. An unpruned XMSS tree with $2^h$ leaves has pruning rate $x = 0$. A tree with a pruning degree of $p$ has a pruning rate of $x = \frac{p}{2^h}$.
 \end{definition}
 
-Speedup from XMSS pruning is proportional to $(1 - r)^{-1}$, while the signature budget reduction is proportional to $(1 - r)$.
+Speedup from XMSS pruning is proportional to $(1 - x)^{-1}$, while the signature budget reduction is proportional to $(1 - x)$.
 
 \begin{definition}[Pruning Strategy]
 A \emph{pruning strategy} is a signer-controlled algorithm that determines which OTS leaf keys to prune.
