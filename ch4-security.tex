@@ -169,7 +169,7 @@ By setting $p = 0$, we may recover the definition of $P_\text{cover}$.
 
 By setting $p > 0$, we reduce the leaf count parameter ($b$) passed to $P_\text{select}(b, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(b, p, q_s)$.
 
-This means to adequately protect against forgery when $p > 0$, we must balance the probability by reducing $q_s$ to the highest integer $q_s' < q_s$, such that
+This means to adequately protect against forgery when $p > 0$, we must balance the probability by adjusting $q_s$ to the highest integer $q_s'$, such that
 
 \begin{equation}
 P_\text{cover}^\text{prune} \left( b, p, q_s' \right) \le P_\text{cover}(b, q_s)
@@ -196,15 +196,15 @@ Setting $V \ge P_\text{cover}^\text{prune} \left( b, p, q_s' \right)$, we must s
 
 We found no analytical solution for $q_s'$, but we provide an efficient computational technique to find $q_s'$ quickly. First, precompute each $K_i$ and $\mathrm{DarkSide}_i$ for $i \in \{0 \ldots k\}$; These are constant for a given parameter set. Compute $A_i = 1 - \frac{\mathrm{DarkSide}_i}{b - p}$ (dependent on the pruning degree $p$).
 
-We know that $0 < q_s' < q_s$, and that $P_\text{cover}(b, q_s)$ is monotonically increasing in $q_s$. We will therefore use a bracket-and-bisect approach.
+Notice $P_\text{cover}^\text{prune} \left( b, p, q_s' \right)$ is monotonically increasing in $q_s'$ (More signatures leads to greater forgery probability). We will therefore use a bracket-and-bisect approach.
 
-Initialize a loop cursor $j \leftarrow 0$. After each iteration we increment $j \leftarrow j + 1$. Loop to find the highest $j$ such that
+Initialize a loop cursor $j \leftarrow 0$. After each iteration we increment $j \leftarrow j + 1$. Loop to find the highest integer $j$ such that
 
 \begin{equation}
   \frac{V}{\left( 1 - \frac{p}{b} \right)} \ge \sum_{i=0}^k K_i \cdot A_i^{2^j}
 \end{equation}
 
-Note that intermediate values $\{A_i^1, A_i^2, A_i^4, \ldots \}$ can be quickly computed by squaring. This yields the highest power-of-two such that $2^j \le q_s'$, using $O(k \log_2 q_s)$ multiplications.
+Note that intermediate values $\{A_i^1, A_i^2, A_i^4, \ldots \}$ can be quickly computed by squaring. This yields the highest power-of-two such that $2^j \le q_s'$, using $O(k \log_2 q_s')$ multiplications.\footnote{Technically it is possible for the search to run indefinitely if $V \ge \left( 1 - \frac{p}{b} \right)$. This only occurs for extreme parameters.}
 
 The maximum integer value of $q_s'$ can then be found by binary search in the range $[2^j, 2^{j+1})$.
 

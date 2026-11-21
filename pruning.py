@@ -11,110 +11,102 @@
 # uses no dependencies.
 
 from decimal import Decimal, getcontext
-from math import log2, log10, ceil, comb, e, factorial, log
-from collections.abc import Hashable
-from argparse import ArgumentParser
+from math import log2, log10, comb
 import csv
 import os
 from os import path
 
 
-#### Generic caching layer to save time
-class memoized(object):
-  def __init__(self,func):
-    self.func = func
-    self.cache = {}
-    self.__name__ = 'memoized:' + func.__name__
-  def __call__(self,*args):
-    if not isinstance(args, Hashable):
-      return self.func(*args)
-    if not args in self.cache:
-      self.cache[args] = self.func(*args)
-    return self.cache[args]
-
-
-#### SPHINCS+ analysis
-
-# Pr[exactly r sigs hit the leaf targeted by this forgery attempt]
-@memoized
-def qhitprob(leaves, qs, r):
-  p = 1 / Decimal(leaves)
-  return comb(qs, r) * p**r * (1 - p)**(qs - r)
-
-# Pr[FORS forgery given that exactly r sigs hit the leaf] = (1-(1-1/(2^a))^r)^k
-@memoized
-def forgeryprob(a, r, k):
-  if k == 1: return 1 - (1 - 1 / Decimal(2**a))**r
-  return forgeryprob(a, r, 1) * forgeryprob(a, r, k-1)
-
-@memoized
-def sigmalimit(tsec):
-  return 1 / Decimal(2**tsec)
-
-@memoized
-def donelimit(tsec):
-  return 1 - sigmalimit(tsec) / Decimal(2**20)
-
-
-getcontext().prec = int(log10(2**356)) + 1
-
+getcontext().prec = int(log10(2**768)) + 1
 
 # Pr[attacker H_msg call is covered by `sigs` FORS signatures among `leaves` keys]
-def compute_sigma(leaves, a, k, sigs, tsec):
-  sigma = 0
-  done = qhitprob(leaves, sigs, 0)
-  for r in range(1, sigs):
-    t = qhitprob(leaves, sigs, r)
-    sigma += t * forgeryprob(a, r, k)
-    done += t
-    if done >= donelimit(tsec): break
+#   = sum(
+#       Pr[i signatures hit a leaf] * Pr[leaf is selected for exactly i signatures]
+#       for i in range(1, sigs + 1)
+#     )
+#
+# The above formula is defined in the SPHINCS+ paper, section 5. This
+# formula below is a more efficient rewrite that computes the exact
+# same quantity without summing such an enormous number of terms.
+#
+# TODO: link to paper once published
+def compute_sigma(leaves, a, k, sigs):
+  q = Decimal(1) / Decimal(2)**a
+  one = Decimal(1)
+  sigma = Decimal(0)
+  for j in range(k + 1):
+    t = (one - q)**j
+    pgf = (one - (one - t) / Decimal(leaves))**sigs
+    sigma += comb(k, j) * ((-1)**j) * pgf
 
-  return sigma
+  # Below the precision floor this sum leaves cancellation residue,
+  # which can be negative.
+  return max(sigma, Decimal(0))
 
 
 #### Pruning analysis
 
+# Snaps `v` to the nearest rational number such that `v * leaves` is an integer.
+def surviving_fraction(leaves, v):
+  return Decimal(round(leaves * v)) / Decimal(leaves)
+
 # Pr[attacker H_msg call is covered by `sigs` FORS signatures among `leaves * v` keys]
-def pruning_sigma(leaves, v, a, k, sigs, tsec):
-  return compute_sigma(round(leaves * v), a, k, sigs, tsec) * v
+# Expects v from surviving_fraction.
+def pruning_sigma(leaves, v, a, k, sigs):
+  return compute_sigma(round(leaves * v), a, k, sigs) * v
 
-# Bisection search for the root of a function f in the domain `[minimum, maximum]`.
-# Return value is undefined if the root is not in this domain.
-def bisect_root(minimum, maximum, max_steps, f, threshold):
-  for i in range(max_steps):
-    x = (minimum + maximum) / Decimal(2)
-    y = f(x)
-    if abs(y) < threshold:
-      return x
-    elif y < 0:
-      minimum = x
-    elif y > 0:
-      maximum = x
+# Maximum-integer budget search, as per the "Scaling Signature Budget" section.
+#
+# Returns the largest integer budget q_s' whose pruned coverage probability does
+# not exceed that of the unpruned key.
+#
+#   v * sum_i K_i A_i^{q_s'} <= compute_sigma(leaves, a, k, maxsigs)
+#
+# where A_i = 1 - DarkSide_i / (b - p) and b - p = round(leaves * v).
+#
+# The sum is monotonically increasing in q_s', so we use the highest
+# power-of-two 2^j for which the sum stays under target. This brackets the budget
+# within [2^j, 2^{j+1}). A greedy loop then fixes the remaining bits, highest order
+# first, reusing the cached squarings {A_i^1, A_i^2, A_i^4, ...}.
+#
+# Expects v from surviving_fraction.
+def max_budget(leaves, v, a, k, maxsigs, default_sigma):
+  remaining_leaves = Decimal(round(leaves * v))
+  if remaining_leaves < 1:
+    return 0
 
-  # bisection failed, return the best known lower bound.
-  return minimum
+  q = Decimal(1) / Decimal(2)**a
+  one = Decimal(1)
+  A = [one - (one - (one - q)**i) / remaining_leaves for i in range(k + 1)]
+  K = [Decimal(comb(k, i)) * (-1 if i % 2 else 1) for i in range(k + 1)]
 
-# bracketing, to find a min/max domain for bisection.
-def bracket_root(min_x, step_rate, f):
-  max_x = min_x * step_rate
-  y = f(min_x)
-  z = f(max_x)
+  target = default_sigma / v
+  assert target < 1 # prevents infinite loop
+
+  def total(pows):
+    return sum((K[i] * pows[i] for i in range(k + 1)), Decimal(0))
+
+  A_cache = [list(A)]  # A_cache[e] holds A_i^{2^e}
+  if total(A_cache[0]) > target:
+    return 0
+
+  # Bracketing: find j such that 2^j <= q_s' < 2^(j+1)
   while True:
-    if y * z <= 0 or y == z: # wait for sign change or plateau
-      return min_x, max_x
-    min_x = max_x
-    max_x *= step_rate
-    y = z
-    z = f(max_x)
+    nxt = [p * p for p in A_cache[-1]]
+    if total(nxt) > target:
+      break
+    A_cache.append(nxt)
+  j = len(A_cache) - 1
 
-# Find the restorative cofactor `u` such that pruned security on `leaves * v` leaves after
-# `u * v * maxsigs` is equivalent to security on `leaves` after `maxsigs` signatures.
-# Uses a bracket-then-bisect search technique.
-def find_u(leaves, v, a, k, min_u, maxsigs, tsec):
-  default = compute_sigma(leaves, a, k, maxsigs, tsec)
-  f = lambda u: pruning_sigma(leaves, v, a, k, round(u * v * maxsigs), tsec) - default
-  min_u, max_u = bracket_root(min_u, Decimal(1.05), f)
-  return bisect_root(min_u, max_u, 32, f, threshold=1 / Decimal(2**(tsec + 20)))
+  # Bit decomposition of q_s'
+  X = A_cache[j]
+  budget = 1 << j
+  for e in range(j - 1, -1, -1):
+    X_next = [X[i] * A_cache[e][i] for i in range(k + 1)]
+    if total(X_next) <= target:
+      X = X_next
+      budget |= 1 << e
+  return budget
 
 
 # h', d, w, len, a, k, q_s, lambda
@@ -161,40 +153,37 @@ def generate_table_rows(psets, relative=False, diagnostics=True):
 
   for j, (pset_name, params) in enumerate(psets.items()):
     rows[0][j + 1] = pset_name
-    h, d, w, l, a, k, maxsigs, tsec = params
+    h, d, w, l, a, k, maxsigs, _ = params
     leaves = 2 ** (h * d)
 
-    default = compute_sigma(leaves, a, k, maxsigs, tsec)
-    u = Decimal(1.0)
+    default = compute_sigma(leaves, a, k, maxsigs)
 
     print('PARAMSET %s%s' % (pset_name, ' (relative)' if relative else ''))
     print('----------------------------------')
     for i in range(SAMPLES):
       r = Decimal(rows[i + 1][0])          # balanced pruning rate
-      v = Decimal(1 - r) ** d
+      v = surviving_fraction(leaves, Decimal(1 - r) ** d)
 
       # too few usable leaves
       if v * leaves < 2:
         break
 
-      u = find_u(leaves, v, a, k, u, maxsigs, tsec)
-      maxsigs_modified = round(u * v * maxsigs)
-      sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified, tsec)
+      maxsigs_modified = max_budget(leaves, v, a, k, maxsigs, default)
+      sigma = pruning_sigma(leaves, v, a, k, maxsigs_modified)
 
-      assert sigma <= default or abs(sigma - default) < (1 / Decimal(2 ** (tsec + 20)))
+      assert sigma <= default
       if diagnostics:
         print(
-          'rate = %.3f: v = 2**%.2f leaves = 2**%.2f budget = 2**%.6f sigma = 2**%.4f u = %.3f' %
-          (r, log2(v), log2(leaves * v), log2(u * v * maxsigs), log2(sigma), u)
+          'rate = %.3f: v = 2**%.2f leaves = 2**%.2f budget = 2**%.6f sigma = 2**%.4f' %
+          (r, log2(v), log2(leaves * v), log2(maxsigs_modified), log2(sigma))
         )
       rows[i + 1][j + 1] = ('%.6f' % (maxsigs_modified / maxsigs)
                             if relative else '%.6f' % log2(maxsigs_modified))
 
     if diagnostics:
       x_peak = 1 - Decimal(1 / Decimal(w * l * 2 ** h)) ** Decimal(1 / Decimal(d + 1))
-      v = Decimal(1 - x_peak) ** d
-      u = find_u(leaves, v, a, k, Decimal(1.0), maxsigs, tsec)
-      maxsigs_modified = round(u * v * maxsigs)
+      v = surviving_fraction(leaves, Decimal(1 - x_peak) ** d)
+      maxsigs_modified = max_budget(leaves, v, a, k, maxsigs, default)
       sign_cost = w * l * d * 2 ** h * (1 - x_peak) + (1 - x_peak) ** (-d)
       print('x_peak = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_peak, log2(maxsigs_modified), sign_cost))
       print()
