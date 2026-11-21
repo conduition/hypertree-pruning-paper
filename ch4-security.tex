@@ -130,6 +130,7 @@ P_\text{cover}(b, q_s) = \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\t
 For \sphincsplus using FORS as the FTS subscheme, $P_\text{cover}$ expands to:
 
 \begin{equation}
+\label{eq:spx-forgery-full}
 P_\text{cover}(b, q_s) = \sum_{\gamma=1}^{q_s} \overbrace{\left(1 - \left( 1 - \frac{1}{2^a} \right)^\gamma \right)^k}^{P_\text{forge}(\gamma)}\ \overbrace{\binom{q_s}{\gamma} \left( 1 - \frac{1}{b} \right)^{q_s - \gamma} \left( \frac{1}{b}\right)^{\gamma}}^{P_\text{select}(b, q_s, \gamma)}
 \end{equation}
 
@@ -168,184 +169,70 @@ By setting $p = 0$, we may recover the definition of $P_\text{cover}$.
 
 By setting $p > 0$, we reduce the leaf count parameter ($b$) passed to $P_\text{select}(b, q_s, \gamma)$ and cause the binomial probability to increase, leading to an increase in the forgery probability computed by $P_\text{cover}^\text{prune}(b, p, q_s)$.
 
-This means to adequately protect against forgery when $p > 0$, we must balance the probability by reducing $q_s$ by some factor $z$ such that
+This means to adequately protect against forgery when $p > 0$, we must balance the probability by reducing $q_s$ to the highest integer $q_s' < q_s$, such that
 
 \begin{equation}
-P_\text{cover}^\text{prune} \left( b, p, z q_s \right) \approx P_\text{cover}(b, q_s)
+P_\text{cover}^\text{prune} \left( b, p, q_s' \right) \le P_\text{cover}(b, q_s)
 \end{equation}
 
-But how to determine $z$?
+But how to determine $q_s'$?
 
-\subsubsection{Approximating $P_\text{cover}$}
-\label{s4:pcover}
+\subsubsection{Scaling Signature Budget}
+\label{s4:scaling-signature-budget}
 
-We observe that if $b$ is large enough,\footnote{By empirical testing, $b > 256$ seems sufficient to ensure $P_\text{select}(b, q_s, \cdot)$ approximates $\text{Poisson}\left(\frac{q_s}{b}\right)$ to within a negligible margin. \textcolor{red}{TODO define this margin!}} then $P_\text{select}(b, q_s, \cdot)$ closely approximates a Poisson distribution on the expected FTS hit rate $\frac{q_s}{b}$.
-
-Let $P_\mu : \mathbb N \to [0, 1]$ be the Poisson probability mass function (PMF) for rate $\mu = \frac{q_s}{b}$.
-
-\begin{align}
-  P_\mu(\gamma) &= \frac{e^{-\mu} \mu^\gamma}{\gamma!} \\
-  &\approx P_\text{select}(b, q_s, \gamma)
-\end{align}
-
-In fact, if we scale $b$ and $q_s$ by a constant factor $v$, the approximation becomes exact in the limit.
+\cite{spx_formula} derives an alternative representation of (\ref{eq:spx-forgery-full}) with $k + 1$ terms.
 
 \begin{equation}
-  \lim_{v \to \infty} P_\text{select}(v b, v q_s, \gamma) = P_\mu(\gamma)
+  P_\text{cover}(b, q_s) = \sum_{i=0}^k \binom{k}{i} (-1)^i \left( 1 - \frac{1 - \left(1 - \frac{1}{2^a}\right)^i}{b} \right)^{q_s}
 \end{equation}
 
-This means $P_\text{select}(b, q_s, \gamma)$ can be approximated by any sufficiently dispersed binomial PMF which also approaches $P_\mu(\gamma)$ in the limit.
+This gives a more workable representation. Fix $V := P_\text{cover}(b, q_s)$ as the base (unpruned) coverage probability. Following the notation of \cite{sphincs+}, let $\mathrm{DarkSide}_i = 1 - \left( 1 - \frac{1}{2^a} \right)^i$, and let $K_i =  (-1)^i \binom{k}{i}$.
 
-Notably, we can interpolate a family of such binomial PMFs who share the limit $P_\frac{q_s}{b}(\gamma) = P_\frac{v q_s}{v b}(\gamma)$, by scaling the inputs $q_s$ and $b$ of $P_\text{select}$ by a factor $v$. Provided $v b$ remains large enough, this closely approximates $P_\mu(\gamma)$ and $P_\text{select}(b, q_s, \gamma)$.
+Setting $V \ge P_\text{cover}^\text{prune} \left( b, p, q_s' \right)$, we must solve for $q_s' \in \mathbb N$.
 
 \begin{equation}
-  P_\text{select}\left(v b, v q_s, \gamma\right) \approx P_\mu(\gamma) \approx P_\text{select}\left(b, q_s, \gamma \right)
+  V \ge \left( 1 - \frac{p}{b} \right) \sum_{i=0}^k K_i \cdot \left( 1 - \frac{\mathrm{DarkSide}_i}{b - p} \right)^{q_s'}
 \end{equation}
 
-$P_\text{forge}(\gamma)$ meanwhile is unaffected by changing $b$ or $q_s$, so we may reconstruct a Poisson-ified approximation of $P_\text{cover}$:
+We found no analytical solution for $q_s'$, but we provide an efficient computational technique to find $q_s'$ quickly. First, precompute each $K_i$ and $\mathrm{DarkSide}_i$ for $i \in \{0 \ldots k\}$; These are constant for a given parameter set. Compute $A_i = 1 - \frac{\mathrm{DarkSide}_i}{b - p}$ (dependent on the pruning degree $p$).
 
-\begin{align}
-  P_\text{cover}(b, q_s)
-    &= \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\text{select}(b, q_s, \gamma) \\
-    &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\mu(\gamma) \\
-    &\approx P_\text{cover}(v b, v q_s)
-\end{align}
+We know that $0 < q_s' < q_s$, and that $P_\text{cover}(b, q_s)$ is monotonically increasing in $q_s$. We will therefore use a bracket-and-bisect approach.
 
-Pruning $p$ out of $b$ bottom-layer OTS leaves reduces the number of unpruned leaves $b$ by a factor $v = 1 - \frac{p}{b}$, so we can approximate the standard (unpruned) \sphincsplus ITSR forgery probability $P_\text{cover}\left(b, q_s\right)$ very closely with $P_\text{cover}\left(v b, v q_s\right)$, again provided $v b$ remains large.
-
-Given $q_s \left(1 - \frac{p}{b} \right)$ signatures spread over $b - p = b \left( 1 - \frac{p}{b} \right)$ FTS keys, the mean FTS hit rate $\frac{q_s}{b}$ remains invariant, so the Poisson limit is preserved for any $p$.
-
-It remains to account for the additional grinding factor $1 - \frac{p}{b} = v$ in $P_\text{cover}^\text{prune}$.
-
-\begin{align}
-  P_\text{cover}^\text{prune}\left(b, p, v q_s \right)
-  &= \left(1 - \frac{p}{b} \right) \cdot P_\text{cover}(b - p, v q_s) \\
-  &= v \cdot P_\text{cover}(v b, v q_s) \\
-  & \approx v P_\text{cover}(b, q_s)
-\end{align}
-
-Since $v < 1$ when $p > 0$, we have
+Initialize a loop cursor $j \leftarrow 0$. After each iteration we increment $j \leftarrow j + 1$. Loop to find the highest $j$ such that
 
 \begin{equation}
-  P_\text{cover}^\text{prune}\left(b, p, v q_s \right) < P_\text{cover}(b, q_s)
+  \frac{V}{\left( 1 - \frac{p}{b} \right)} \ge \sum_{i=0}^k K_i \cdot A_i^{2^j}
 \end{equation}
 
-This indicates that simply scaling $q_s$ by $v$ may leave some signature budget on the table. There is clearly an additional factor $u \ge 1$ at play, which restores some of the signature budget that we lose when scaling by $v$.
+Note that intermediate values $\{A_i^1, A_i^2, A_i^4, \ldots \}$ can be quickly computed by squaring. This yields the highest power-of-two such that $2^j \le q_s'$, using $O(k \log_2 q_s)$ multiplications.
 
-\begin{align}
-  P_\text{cover}^\text{prune}\left(b, p, u v q_s \right)
-  &= v \cdot P_\text{cover}(v b, u v q_s) \\
-  &\approx v \cdot P_\text{cover}(b, u q_s) \\
-  &\approx v \cdot \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{u \mu}(\gamma)
-\end{align}
-
-We refer to $u$ as the \textbf{restorative cofactor}, and by empirical testing, it seems to vary widely between \sphincsplus parameter sets.
-
-\subsubsection{Approximating $u$}
-\label{s4:approximating-u}
-
-Unfortunately we found no exact solution for $u$, but in the case of \sphincsplus with $k$ FORS trees, we can derive a conservative approximation quickly by solving a $k$-degree polynomial equation. Once this first-stage approximation is acquired, the exact value of $u$ can be solved for with higher-precision tools, if desired.
-
-We now show our technique for approximation of $u$ for pruned \sphincsplus with FORS.
-
-Recall the definition of the FORS forgery probability:
+The maximum integer value of $q_s'$ can then be found by binary search in the range $[2^j, 2^{j+1})$.
 
 \begin{equation}
-P_{\text{forge}}(\gamma) = \left(1 - \left(1-\frac{1}{2^a}\right)^\gamma \right)^k
+  \frac{V}{\left( 1 - \frac{p}{b} \right)} \ge \sum_{i=0}^k K_i \cdot A_i^{q_s'}
 \end{equation}
 
-For convenience let $t = 2^a$ be the FORS per-tree leaf count. Expand the inner base $1 - \left(1-\frac{1}{t}\right)^\gamma$ using the binomial theorem.
-
-\begin{align}
-  1 - \left(1-\frac{1}{t}\right)^\gamma &= 1 - \sum_{i=0}^\gamma \binom{\gamma}{i} \left(\frac{-1}{t}\right)^i \\
-  &= 1 - \left( 1 - \frac{\gamma}{t} + \binom{\gamma}{2} \left(\frac{1}{t^2}\right) - \binom{\gamma}{3} \left(\frac{1}{t^3}\right) + ... \right) \\
-  &= \frac{\gamma}{t} - \binom{\gamma}{2} \left(\frac{1}{t^2}\right) + \binom{\gamma}{3} \left(\frac{1}{t^3}\right) - ...
-\end{align}
-
-Observe that when $\gamma \ll t$, the higher-order terms $\binom{\gamma}{i} \left(\frac{-1}{t}\right)^i$ with $i \ge 2$ are negligible, and so we may approximate by dropping them.
-
-\begin{align}
-  1 - \left(1-\frac{1}{t}\right)^\gamma &= \frac{\gamma}{t} - \overbrace{\binom{\gamma}{2} \left(\frac{1}{t^2}\right) + \binom{\gamma}{3} \left(\frac{1}{t^3}\right) - ...}^\text{negligible} \\
-  &\approx \frac{\gamma}{t}
-\end{align}
-
-This approximation carries an absolute error of at most
-
-\begin{align}
-  \binom{\gamma}{2} \left( \frac{1}{t^2} \right) &= \left(\frac{\gamma (\gamma - 1)}{2} \right) \left(\frac{1}{t^2}\right) \\
-  &= \frac{\gamma (\gamma - 1)}{2 t^2}
-\end{align}
-
-and a relative error of at most
+We may decompose $A_i^{q_s'}$ into $A_i^{2^j} \cdot \prod_{\ell \in L} A_i^{2^\ell}$, making use again of the intermediate values $\{A_i^1, A_i^2, A_i^4, \ldots \}$. Our task is then to find $L \subseteq \{0 \ldots j-1\}$ such that
 
 \begin{equation}
-  \frac{\frac{\gamma (\gamma - 1)}{2 t^2}}{\gamma / t} = \frac{\gamma - 1}{2t}
+  \frac{V}{\left( 1 - \frac{p}{b} \right)} \ge \sum_{i=0}^k K_i \cdot A_i^{2^j} \prod_{\ell \in L} A_i^{2^\ell}
 \end{equation}
 
-which is tiny when $\gamma \ll t$. We stress that the error is always positive, so this \textbf{overestimates} the per-tree hit probability: Estimates derived from this approximation will err on the conservative side.
+$L$ can be found by a simple looping procedure with $j$ steps: Initialize $L \leftarrow \{\}$ and $X_i \leftarrow K_i A_i^{2^j}$. For each $\iota \in \{j-1 \ldots 0\}$, set $X_i' \leftarrow X_i A_i^{2^\iota}$. If $\sum_{i=0}^k X_i' \le \frac{V}{\left( 1 - \frac{p}{b} \right)}$, set $L = L \cup \{\iota\}$ and $X_i = X_i'$, otherwise continue. After $j$ iterations this yields $L$.
 
-\medskip
-
-We may use this inner approximation to approximate $P_\text{forge}$.
+$L$ gives a bit-decomposition of $q_s' = 2^j + \sum_{\ell \in L} 2^\ell$.
 
 \begin{align}
-  P_{\text{forge}}(\gamma) &= \left(1 - \left(1-\frac{1}{t}\right)^\gamma \right)^k \\
-  P_{\text{forge}}(\gamma) &\approx \left(\frac{\gamma}{t}\right)^k
+  \sum_{i=0}^k K_i \cdot A_i^{2^j} \prod_{\ell \in L} A_i^{2^\ell}
+    &= \sum_{i=0}^k K_i A_i^{2^j + \sum_{\ell \in L} 2^\ell} \\
+    &= \sum_{i=0}^k K_i A_i^{q_s'}
 \end{align}
 
-Plug this into our Poisson approximation of $P_\text{cover}$, recalling the Poisson PMF's event rate is $\mu = \frac{q_s}{b}$.
+The sum experiences catastrophic cancellation, and so requires numeric precision of at least $\log_2 \left( \frac{\binom{k}{\lfloor k/2 \rfloor}}{V} \right)$ bits to compute accurately.
 
-\begin{align}
-  P_\text{cover}(b, q_s) &\approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_\mu(\gamma) \\
-  &= \sum_{\gamma=1}^{q_s} \left(\frac{\gamma}{t}\right)^k \cdot \frac{e^{-\mu} \mu^\gamma}{\gamma !} \\
-  &= e^{-\mu} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !}
-\end{align}
+We stress that the resulting adjusted budget $q_s'$ is conjectured secure if the message hashing function behaving like a random keyed function, and is unproven.
 
-Note that $\sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !}$ is exactly the first non-zero $q_s$ terms of the sum in Dobiński's formula for the $k$-th Touchard polynomial $T_k(x)$ \cite{touchard}, evaluated at the point $\mu = \frac{q_s}{b}$.
-
-$$ T_k(\mu) = e^{-\mu} \sum_{\gamma=0}^\infty \gamma^k \cdot \frac{\mu^\gamma}{\gamma!} $$
-
-The expanded coefficients of the Touchard polynomial $T_k$ are the \emph{Stirling numbers of the second kind}, denoted $\stirlingtwo{k}{i}$.
-
-$$ T_k(x) = \sum_{i = 0}^k \stirlingtwo{k}{i}\ x^i $$
-$$ \stirlingtwo{k}{j} = \frac{1}{j!} \sum_{i=0}^j (-1)^{j - i} \binom{j}{i} i^k $$
-
-We use Dobiński's formula to rewrite the sum, acknowledging an additional (negligible) overestimation error picked up by adding the higher-order terms in the infinite series. Note the $\gamma = 0$ term contributes nothing and is dropped.
-
-\begin{align}
-  \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !}
-    &\approx e^\mu \cdot T_k(\mu)
-\end{align}
-
-Substituting into our approximation of $P_\text{cover}$.
-
-\begin{align}
-  P_\text{cover}(b, q_s) &\approx e^{-\mu} t^{-k} \sum_{\gamma=1}^{q_s} \gamma^k \cdot \frac{\mu^\gamma}{\gamma !} \\
-  &\approx e^{-\mu} t^{-k} e^\mu \cdot T_k(\mu) \\
-  &= t^{-k} \cdot T_k(\mu)
-\end{align}
-
-To estimate the restorative cofactor $u$, we solve the following equality, using the approximation for $P_\text{cover}$.
-
-\begin{equation}
-  v \cdot P_\text{cover}(v b, u v q_s) = P_\text{cover}(b, q_s)
-\end{equation}
-
-Recalling $\mu = \frac{q_s}{b}$,
-
-\begin{align}
-  v \cdot t^{-k} \cdot T_k \left( \frac{u v q_s}{v b} \right) &= t^{-k} \cdot T_k \left( \frac{q_s}{b} \right) \\
-  v \cdot T_k(u \mu) &= T_k(\mu) \\
-  v \cdot T_k(u \mu) - T_k(\mu) &= 0
-\end{align}
-
-$k$, $v$ and $\mu = \frac{q_s}{b}$ are fixed by the parameter set and pruning configuration, leaving a degree-$k$ polynomial $f(u) = v \cdot T_k(u \mu) - T_k(\mu)$. Solving for the smallest positive root $u \ge 1$ of $f$ gives a close approximation\footnote{\textcolor{red}{TODO: define how close!}} of the restorative cofactor.
-
-As $k \ge 5$ typically, the first-stage approximation for $u$ cannot be found analytically, but it can be found efficiently with empirical methods such as Newton-Raphson, and from there refined to greater precision with the true unapproximated $P_\text{cover}$ function.
-
-In empirical testing, $u$ often falls in the range $1 \le u \le 100$ for reasonable degrees of hypertree pruning and common parameter \sphincsplus sets. Some parameter sets (RLS) with higher pruning degrees give $u > 10000$.
-
-Pruning implementors wishing to avoid the extra computation can safely set $u = 1$, and instead assume the simpler pruned signature budget of $v q_s = q_s \left( 1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, v q_s \right) \lesssim P_\text{cover}(b, q_s)$, i.e. at least as secure against forgery than unpruned SPHINCS, which we prove in the following section.
+Pruning implementors wishing to avoid extra computation to find $q_s'$ can safely use a signature budget of $q_s \left(1 - \frac{p}{b}\right)$. Doing so incurs no impact to ITSR security, as $P_\text{cover}^\text{prune}\left(b, p, q_s \left(1 - \frac{p}{b}\right) \right) \le P_\text{cover}(b, q_s)$, i.e. at least as secure against forgery than unpruned SPHINCS, which we prove in the following section.
 
 \subsection{Security Reduction}
 \label{s4:reduction}
@@ -370,13 +257,13 @@ Let $\mathcal O_\mathbf{SK}: \{0, 1\}^* \to \mathcal S$ be a \emph{hedged} \sphi
 
 Let SPHINCS$^+_p$ be a \emph{pruned} instance of \sphincsplus which uses $\mathbf{PRF}_K$ to generate surrogates at arbitrary positions in the hypertree. Let $p < 2^h$ be the number of bottom-layer OTS leaves pruned by the pruning strategy used in SPHINCS$^+_p$. The exact positions of surrogates can be chosen by the signer, by an adversary, or fixed by the protocol, provided the configuration prunes exactly $p$ bottom-layer leaves. Each surrogate position is encoded by a distinct tweak $T \in \mathcal T$, and the surrogate is computed as $\mathbf{PRF}_K(T)$.
 
-Let $\mathcal A$ be a EUF-CMA adversary against SPHINCS$^+_p$. $\mathcal A$ is given oracle access to a pruned SPHINCS$^+_p$ signer, making at most $q_s'$ queries to this oracle, and receives signatures on messages $\{M_1, M_2, ... M_{q_s'}\}$. $\mathcal A$ then runs for time $T$, after which it either outputs a valid \sphincsplus forgery $\mathsf{SIG} \in \mathcal S$ on a new message $M' \not \in \{M_1, M_2, ... M_{q_s'}\}$ with probability $\epsilon$, or else aborts.
+Let $\mathcal A$ be a EUF-CMA adversary against SPHINCS$^+_p$. $\mathcal A$ is given oracle access to a pruned SPHINCS$^+_p$ signer, making at most $q_s^*$ queries to this oracle, and receives signatures on messages $\{M_1, M_2, ... M_{q_s^*}\}$. $\mathcal A$ then runs for time $T$, after which it either outputs a valid \sphincsplus forgery $\mathsf{SIG} \in \mathcal S$ on a new message $M' \not \in \{M_1, M_2, ... M_{q_s^*}\}$ with probability $\epsilon$, or else aborts.
 
 Let $\mathsf{SIG}[0:n]$ denote slicing the leading $n$-bit randomizer $\mathbf{R} \in \{0, 1\}^n$ from a signature $\mathsf{SIG} \in \mathcal S$.
 
 \bigskip
 
-We now show how to use $\mathcal A$ to construct an EUF-CMA adversary for standard (unpruned) \sphincsplus which also runs in time $T$ and succeeds with probability $\epsilon$.
+We now show how to use $\mathcal A$ to construct an EUF-CMA adversary for standard (unpruned) \sphincsplus which runs in time $T + O(q_s^* \left( 1 - \frac{p}{2^h} \right)^{-1})$ and succeeds with probability $\epsilon$.
 
 \begin{itemize}
   \item Select a set of bottom-layer indexes $\theta \in \mathbb Z_{2^h}^p$, such that $\theta_i \ne \theta_j$ for all $i \ne j$ (all $\theta_i$ distinct). These indexes are marked as ``pruned". We stress these leaves are not actually pruned in the keypair $(\mathbf{PK}$, $\mathbf{SK})$; Rather they are \emph{labeled} as pruned while still retaining full \sphincsplus signing utility.
@@ -406,14 +293,14 @@ Given that $|\theta| = p$, for each message $M_i$ adaptively chosen by the attac
 The total expected number of queries to $\mathcal O_\mathbf{SK}$ is therefore
 
 \begin{equation}
-E[\mathcal O_\mathbf{SK}\ \text{queries}] = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}
+E[\mathcal O_\mathbf{SK}\ \text{queries}] = q_s^* \left(1 - \frac{p}{2^h} \right)^{-1}
 \end{equation}
 
-The pruned and standard schemes differ only at the $p$ positions in $\Theta$ and at their ancestors up to their XMSS roots. We reason they are indistinguishable by a series of logical steps.
+The pruned and standard schemes differ only at the $p$ positions in $\theta$ and at their ancestors up to their XMSS roots. We reason they are indistinguishable by a series of logical steps.
 
 \begin{itemize}
-  \item In the pruned scheme each position in $\Theta$ holds a surrogate value $\mathbf{PRF}_K(T)$, and the hypertree consists of a series of merkle trees over these surrogates.
-  \item In the standard scheme, each position in $\Theta$ holds a WOTS-TW public key hash, which is an output of $\mathbf{Th}(P, T, \cdot)$.
+  \item In the pruned scheme each position in $\theta$ holds a surrogate value $\mathbf{PRF}_K(T)$, and the hypertree consists of a series of merkle trees over these surrogates.
+  \item In the standard scheme, each position in $\theta$ holds a WOTS-TW public key hash, which is an output of $\mathbf{Th}(P, T, \cdot)$.
   \item By PRF-security we may replace each surrogate $\mathbf{PRF}_K(T)$ in the pruned scheme with a truly random $n$-bit string and recompute the affected XMSS tree and root under $\mathbf{Th}$. The resulting key is indistinguishable from the pruned key.
   \item By PQ-SM-DT-UD we may replace each random string with the $\mathbf{Th}(P, T, \cdot)$ output from baseline \sphincsplus and again recompute all roots. Since $\mathbf{Th}$ outputs are undetectable from random, this scheme - exactly the unpruned \sphincsplus scheme - is indistinguishable from the previous one.
   \item Because the merkle roots are recomputed under each transition, every internal node $\mathcal A$ might observe is a $\mathbf{Th}$ output covered by the multi-target UD assumption.
@@ -423,13 +310,13 @@ A standard hybrid argument thus bounds $\mathcal A$'s total distinguishing advan
 
 Hence $\mathcal A$ cannot tell whether it attacks a pruned or a standard key, and its forgery probability transfers across the two up to this negligible term. An adversary who can succeed in attacking SPHINCS$^+_p$ cannot abort by detecting he is attacking baseline \sphincsplus.
 
-We thus find that any adversary $\mathcal A$ capable of producing a forgery on a pruned \sphincsplus instance after querying $q_s'$ signatures is also capable of producing a forgery on an unpruned \sphincsplus instance after querying $q_s = q_s' \left(1 - \frac{p}{2^h} \right)^{-1}$ \textcolor{red}{hedged} signatures from the unpruned signer.
+We thus find that any adversary $\mathcal A$ capable of producing a forgery on a pruned \sphincsplus instance after querying $q_s^*$ signatures is also capable of producing a forgery on an unpruned \sphincsplus instance after querying an expected $q_s^* \left(1 - \frac{p}{2^h} \right)^{-1}$ \textcolor{red}{hedged} signatures from the unpruned signer.
 
-We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
+We are left to conclude that a \sphincsplus scheme which is EUF-CMA secure up to $q_s$ signatures can be pruned to remove $p$ bottom-layer OTS leaves, while retaining at least the same security bounds as standard \sphincsplus against an EUF-CMA adversary querying up to $q_s^* = q_s \left(1 - \frac{p}{2^h}\right)$ signatures from the pruned signer.
 
-We stress that we only prove security for hypertree pruning with adjusted signature budget $q_s' = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the signature budget adjustment derived in \secref{s4:itsr}, due to the restorative factor $u > 1$ not accounted for by this proof which comes from the adversary's grinding cost. We prove security only for distinct PRF-generated surrogates in arbitrary positions, not for null or publicly-known surrogates.
+We stress that we only prove security for hypertree pruning with signature budget $q_s^* = q_s \left(1 - \frac{p}{2^h}\right)$. This is notably less than the adjusted signature budget $q_s'$ derived in \secref{s4:scaling-signature-budget}, due to the adversary's grinding cost which our reduction does not account for. We prove security only for distinct PRF-generated surrogates in arbitrary positions, not for null or publicly-known surrogates.
 
-This, and the fact that deterministic signing cannot be broken using this reduction seem only to be artifacts of the simplistic proof technique we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the actual $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
+This, and the fact that deterministic signing cannot be broken using this reduction seem only to be artifacts of the simplistic proof technique we use. In principle, one could pursue a more rigorous proof to reduce to the same fundamental assumptions used in \cite{sphincs+proof}, which would fully cover both hedged and deterministic variants, and close the ITSR security bound closer to the conjectured $P_\text{cover}^\text{prune}$ probability discussed in \secref{s4:itsr}. We leave this as open work.
 
 \subsection{Signer Compatibility}
 

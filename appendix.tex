@@ -127,25 +127,6 @@ In the special case of \sphincsplus with FORS. (\secref{s4:sphincs-forgery})
 
 \bigskip
 
-Approximating $P_\text{cover}$ with a Poisson probability mass function when $b$ is large. (\secref{s4:pcover})
-
-$$
-P_\mu(\gamma) = \frac{e^{-\mu} \mu^{\gamma}}{\gamma!}
-$$
-\begin{equation}
-  \boxed{P_\text{cover}(b, q_s) \approx \sum_{\gamma=1}^{q_s} P_\text{forge}(\gamma) \cdot P_{\frac{q_s}{b}}(\gamma)}
-\end{equation}
-
-\bigskip
-
-Approximating $P_\text{cover}$ by scaling inputs with a common factor $v$, provided $v b$ is large. (\secref{s4:pcover})
-
-\begin{equation}
-  \boxed{P_\text{cover}(b, q_s) \approx P_\text{cover}(v b, v q_s)}
-\end{equation}
-
-\bigskip
-
 With $p$ out of $b$ bottom-layer leaves pruned, the probability that a message digest and $\mathrm{idx} \in Z_{2^h}$ (the output of $\hmsg$ in \sphincsplus) are covered by a set of $q_s$ \sphincsplus signatures randomly sampled from among the $b - p$ unpruned leaves, constituting a forgery. (\secref{s4:pruning-forgery})
 
 \begin{equation}
@@ -154,7 +135,7 @@ With $p$ out of $b$ bottom-layer leaves pruned, the probability that a message d
 
 \medskip
 
-If $v = 1 - \frac{p}{b}$, then (\secref{s4:pcover}):
+If $v = 1 - \frac{p}{b}$, then:
 
 \begin{equation}
   \boxed{P_\text{cover}^\text{prune}(b, p, q_s) = v \cdot P_\text{cover}(v b, q_s)}
@@ -162,42 +143,19 @@ If $v = 1 - \frac{p}{b}$, then (\secref{s4:pcover}):
 
 \bigskip
 
-Approximating the ITSR security of unpruned \sphincsplus after $q_s$ signatures, with $p$ out of $b$ bottom-layer leaves pruned, by reducing $q_s$ by a factor $v = 1 - \frac{p}{b}$. (\secref{s4:pcover})
+Solving for an updated (conjectured secure) signature budget $q_s'$ (\secref{s4:scaling-signature-budget}):
 
 \begin{equation}
-  \boxed{P_\text{cover}^\text{prune}(b, p, u v q_s) \approx v \cdot P_\text{cover}(b, u q_s) \approx P_\text{cover}(b, q_s)}
-\end{equation}
-
-where $u \ge 1$ must be found empirically for a given parameter set and pruning degree $p$.
-
-\bigskip
-
-The $k$-th \textbf{Touchard (exponential) polynomial} $T_k$, via Dobiński's formula. (\secref{s4:pcover})
-
-\begin{equation}
-  \boxed{T_k(x) = e^{-x} \sum_{\gamma=0}^\infty \gamma^k \cdot \frac{x^\gamma}{\gamma!}}
+  \boxed{P_\text{cover}(b, q_s) \ge \left( 1 - \frac{p}{b} \right) \sum_{i=0}^k \binom{k}{i} (-1)^i \left( 1 - \frac{1 - \left( 1  - \frac{1}{2^a} \right)^i}{b - p} \right)^{q_s'}}
 \end{equation}
 
 \bigskip
 
-The \textbf{Stirling numbers of the second kind} $\stirlingtwo{k}{j}$, giving the expanded coefficients of $T_k$. (\secref{s4:pcover})
+The proven secure signature budget (\secref{s4:reduction}).
 
 \begin{equation}
-  \boxed{\begin{aligned}
-    T_k(x) &= \sum_{i=0}^k \stirlingtwo{k}{i}\, x^i \\
-    \stirlingtwo{k}{j} &= \frac{1}{j!} \sum_{i=0}^j (-1)^{j-i} \binom{j}{i} i^k
-  \end{aligned}}
+  \boxed{q_s \left(1 - \frac{p}{b} \right)}
 \end{equation}
-
-\bigskip
-
-Polynomial approximation of the \textbf{restorative cofactor} $u$: the smallest positive root $u \ge 1$ of the degree-$k$ polynomial obtained by substituting $P_\text{cover}(\mu) \approx t^{-k} T_k(\mu)$ into the balance $v \cdot P_\text{cover}(u\mu) = P_\text{cover}(\mu)$. (\secref{s4:pcover})
-
-\begin{equation}
-  \boxed{f(u) = v \cdot T_k(u \mu) - T_k(\mu) = 0}
-\end{equation}
-
-where $\mu = \frac{q_s}{b}$, $v = 1 - \frac{p}{b}$, and $k$ are fixed by the parameter set and pruning configuration.
 
 \section{Randomizing Surrogate Positions}
 \label{appendix:prp}
@@ -240,7 +198,7 @@ Let $p$ be the pruning degree. To identify if a specific OTS leaf at index $i \i
 
 By its properties as a permutation, $\mathbf{PRP}_K$ only returns a value less than $p$ for exactly $p$ inputs in $[0, 2^{h'})$, meaning it selects exactly $p$ surrogates, while admitting efficient random access.
 
-Each evaluation of $\mathbf{PRP}_K$ incurs a small $O(1)$ cost. During the randomizer grinding hot loop of pruned \sphincsplus, for each XMSS tree above the selected FTS candidate, we need only derive the PRP key $K$ and invoke $\mathbf{PRP}_K$ once on a single leaf position to determine whether the candidate's ancestor hypertree nodes are pruned.
+Each evaluation of $\mathbf{PRP}_K$ incurs a small $O(1)$ cost. During the randomizer grinding hot loop of pruned \sphincsplus, we need only derive the PRP key $K$ and invoke $\mathbf{PRP}_K$ once on a single leaf position to test whether the candidate is pruned. For each candidate we must make up to $d$ such tests: once for each XMSS tree above the selected FTS candidate.
 
 During signing, we must produce a bit-map
 
