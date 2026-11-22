@@ -51,7 +51,7 @@ S_p^\text{root}(x) &= x \cdot 2^h
 
 \bigskip
 
-For a balanced pruning rate $0 \le x \le 1$, the fraction of bottom-layer leaves left untouched by pruning. (\secref{s5:signature-budget})
+For a balanced pruning rate $0 \le x \le 1$, the fraction of bottom-layer leaves left untouched by pruning. (\secref{s5:remaining-leaves})
 
 \begin{equation}
   \boxed{v = (1 - x)^d}
@@ -143,19 +143,13 @@ If $v = 1 - \frac{p}{b}$, then:
 
 \bigskip
 
-Solving for an updated (conjectured secure) signature budget $q_s'$ (\secref{s4:scaling-signature-budget}):
+Solving for an adjusted signature budget $q_s'$ (\secref{s4:scaling-signature-budget}):
 
 \begin{equation}
   \boxed{P_\text{cover}(b, q_s) \ge \left( 1 - \frac{p}{b} \right) \sum_{i=0}^k \binom{k}{i} (-1)^i \left( 1 - \frac{1 - \left( 1  - \frac{1}{2^a} \right)^i}{b - p} \right)^{q_s'}}
 \end{equation}
 
 \bigskip
-
-The proven secure signature budget (\secref{s4:reduction}).
-
-\begin{equation}
-  \boxed{q_s \left(1 - \frac{p}{b} \right)}
-\end{equation}
 
 \section{Randomizing Surrogate Positions}
 \label{appendix:prp}

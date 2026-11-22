@@ -85,7 +85,7 @@ Additional parameter sets not surveyed here can be found in \cite{smaller_sphinc
 
 \subsection{Root Tree Pruning}
 
-We note that for all parameter sets including those above, by pruning $p < 2^{h'}$ root tree OTS leaves, the speed of key-generation can be improved by a factor of $\frac{2^{h'}}{2^{h'} - p}$, as shown in \secref{sec:5}. For security, the signature budget $q_s$ must be multiplied by a factor $u \left( \frac{2^{h'} - p}{2^{h'}} \right)$ where $u \ge 1$, as described in \secref{sec:4}.
+We note that for all parameter sets including those above, by pruning $p < 2^{h'}$ root tree OTS leaves, the speed of key-generation can be improved by a factor of $\frac{2^{h'}}{2^{h'} - p}$, as shown in \secref{sec:5}. For security, the signature budget $q_s$ must be adjusted to $q_s'$ as described in \secref{s4:scaling-signature-budget}.
 
 For the remainder of this section we focus on the more subtle and interesting question of applying the balanced pruning strategy from \secref{s5:optimal-strat} to these real-world parameter sets.
 
@@ -98,7 +98,7 @@ Bear in mind that $C_{S^\text{bal}}$ only accounts for hypertree signing costs; 
 
 The signing cost graphs are denominated in hash function evaluations - lower cost is better. There may be constant factors unaccounted for in the case of hash-functions with small input block sizes, such as SHA256. We stress that these are approximations for the purposes of comparing parameter sets' suitability for pruning and not exact computational cost metrics.
 
-The signature budget graphs are in logarithmic scale (base 2) tracking the signature budget $q_s'$ for a given balanced pruning rate needed to attain the same conjectured level of ITSR forgery security as the base scheme, as derived in \secref{s4:itsr}. Higher budgets are better.
+The signature budget graphs are in logarithmic scale (base 2) tracking the signature budget $q_s'$ for a given balanced pruning rate needed to attain the same level of generic ITSR forgery security as the base scheme, as derived in \secref{s4:scaling-signature-budget}. Higher budgets are better.
 
 \subsubsection{SLH-DSA}
 
@@ -215,7 +215,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     title = SLH-DSA Balanced Pruning - Signature Budget,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
+    ylabel = {$\log_2(q_s')$},
     legend pos = south west,
     xmin = 0,
     xmax = 1,
@@ -375,7 +375,7 @@ The linear nature of the performance curves for these parameter sets indicate th
     title = SP 800-230 Balanced Pruning - Signature Budget,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
+    ylabel = {$\log_2(q_s')$},
     legend pos = south west,
     xmin = 0,
     xmax = 1,
@@ -464,7 +464,7 @@ The improved pruning performance curve of \textsf{SHRINCS} with only this minor 
     title = \textsf{SHRINCS} Balanced Pruning - Signature Budget,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
+    ylabel = {$\log_2(q_s')$},
     legend pos = south west,
     xmin = 0,
     xmax = 1,
@@ -569,7 +569,7 @@ The signing and verification cost for these parameter sets is often significantl
     title = \textsf{RLS} Balanced Pruning - Signature Budget,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\log_2 \left( q_s' = u q_s (1 - x)^d \right)$},
+    ylabel = {$\log_2(q_s')$},
     legend pos = south west,
     xmin = 0,
     xmax = 1,
@@ -742,19 +742,14 @@ On the merit of relative signing speedups, we observe that parameter sets with l
 
 \bigskip
 
-Another enlightening metric is the relative change in secure signature budget.
-
-\begin{equation}
-  u \left( 1 - x \right)^d
-\end{equation}
-
+Another enlightening metric is the relative change in adjusted signature budget.
 
 \begin{tikzpicture}
 \begin{axis}[
     title = Balanced Pruning - Relative Signature Budgets,
     axis lines = left,
     xlabel = \(x\) (pruning rate),
-    ylabel = {$\frac{q_s'}{q_s} = u (1 - x)^d$},
+    ylabel = {$\frac{q_s'}{q_s}$},
     legend pos = outer north east,
     legend style = {font = \tiny},
     xmin = 0,
@@ -833,13 +828,11 @@ Another enlightening metric is the relative change in secure signature budget.
 
 \end{axis}
 \end{tikzpicture}
-\captionof{figure}{Relative signature budget reduction $\frac{q_s'}{q_s} = u(1-x)^d$ across all surveyed parameter sets.}
+\captionof{figure}{Relative signature budget change $\frac{q_s'}{q_s}$ across all surveyed parameter sets.}
 \label{fig:relative-signature-budgets}
 \vspace{1.5em}
 
-The RLS general purpose parameter sets appear significantly more resistant to signature budget decay at moderate to high pruning rates, compared to other parameter sets. This seems to be wholly due to the factor $u$, which grows much larger than for other parameter sets. If we use only the provable security bound at $u = 1$, the RLS curves would fall on the opposite side of the curves for the SP 800-230 parameter sets, much closer to the FIPS-205 parameter sets and \textsf{SHRINCS}.
-
-We hypothesize this to be due to the relative disparity between the signature budget and hypertree size for RLS parameter sets. The RLS general-purpose parameter sets target a signature budget of $2^{30}$, while most have over $2^{42}$ FTS leaves before pruning. After pruning, even at high rates like $x = 0.75$, the signature budget remains significantly smaller than the number of unpruned FTS leaves, and so less adjustment is needed to keep the same security level.
+The RLS general purpose parameter sets appear significantly more resistant to signature budget decay at moderate to high pruning rates, compared to other parameter sets. We hypothesize this to be due to the relative disparity between the signature budget and hypertree size for RLS parameter sets. The RLS general-purpose parameter sets target a signature budget of $2^{30}$, while most have over $2^{42}$ FTS leaves before pruning. After pruning, even at high rates like $x = 0.75$, the signature budget remains significantly smaller than the number of unpruned FTS leaves, and so less adjustment is needed to keep the same security level.
 
 However, this is clearly not the only requirement for pruning-friendliness, as \textsf{SHRINCS} also has a much larger FTS leaf count ($2^{45}$) than signature budget $2^{40}$, and yet its budget decays much faster than RLS.
 

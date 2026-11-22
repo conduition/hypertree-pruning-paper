@@ -29,7 +29,7 @@ In the event the server cannot handle flexible XMSS tree heights, the signer can
 \label{fig:xmss-pruning}
 \end{figure}
 
-Any \emph{trusted}\footnote{By ``trusted" we mean the surrogate hash must be produced by the signer or by a third party whom the signer trusts with control of their keypair. If a surrogate is provided by an untrusted adversary, then the adversary may surreptitiously hide one or more OTS keys under the surrogate, which would be placed in the signer's XMSS tree, giving the adversary a signing share of the keypair. This may happen even if the adversary shows the surrogate was computed as a hash of honest input: The adversary may have merely found a hash collision.} inert byte string may be used as a surrogate, such as a string of zero bytes, or a hash of a public constant. If the signer wishes to avoid fingerprinting, i.e. to prevent the server from recognizing that she is using pruning, then the signer may sample distinct surrogates from a pseudorandom function (PRF) on a secret seed, such that each surrogate is unique and unpredictable.
+Any \emph{trusted}\footnote{By ``trusted" we mean the surrogate hash must be produced by the signer or by a third party whom the signer trusts with control of their keypair. If a surrogate is provided by an untrusted adversary, then the adversary may surreptitiously hide one or more OTS keys under the surrogate, which would be placed in the signer's XMSS tree, giving the adversary a signing share of the keypair. This may happen even if the adversary shows the surrogate was computed as a hash of honest input: The adversary may have merely found a hash collision.} inert bit string may be used as a surrogate, such as a string of zero bits, or a hash of a public constant. If the signer wishes to avoid fingerprinting, i.e. to prevent the server from recognizing that she is using pruning, then the signer may sample distinct surrogates from a pseudorandom function (PRF) on a secret seed, such that each surrogate is unique and unpredictable. We formally define security for surrogates in \secref{s4:surrogate-security}.
 
 This clearly prevents the signer from using the pruned OTS keys, but it also saves the signer the computational work of generating unnecessary OTS keys - Surrogates are cheap and fast by comparison.
 
@@ -40,11 +40,6 @@ A merkle node whose children are all pruned may be substituted by a single surro
 
 \begin{definition}[Signature Budget]
 The \emph{signature budget} $q_s$ of a hash-based keypair is the maximum number of signatures that keypair is designed to issue while retaining its target security level.
-\end{definition}
-
-\begin{definition}[Surrogate]
-\label{def:surrogate}
-A \emph{surrogate} is a byte string generated without using the OTS scheme's key-generation algorithm. Colloquially we say such a surrogate is \emph{inert} under the OTS scheme.
 \end{definition}
 
 \begin{definition}[Pruning Degree]
@@ -71,15 +66,13 @@ An XMSS tree of height $h$ is said to be \emph{maximally pruned} if its pruning 
 
 \subsection{Generating Surrogates}
 
-The only security invariants that a surrogate must fulfill are \emph{inertness} under the OTS signature scheme (as described in \hyperref[def:surrogate]{Definition \ref{def:surrogate}}), and \emph{consistency}: the same leaf must always be replaced with the same surrogate under the same keypair\footnote{Consistency is a security requirement needed for hypertree pruning. If surrogates change over multiple signatures, a hypertree signer may expose their key to forgery by reusing an OTS key to certify different messages. For XMSS pruning, consistency is only a correctness requirement, not a security invariant.}.
+The only security invariants that a surrogate must fulfill are \emph{inertness} under the OTS signature scheme (see \secref{s4:surrogate-security}), and \emph{consistency}: the same leaf must always be replaced with the same surrogate under the same keypair\footnote{Consistency is a security requirement needed for hypertree pruning. If surrogates change over multiple signatures, a hypertree signer may expose their key to forgery by reusing an OTS key to certify different messages. For XMSS pruning, consistency is only a correctness requirement, not a security invariant.}.
 
 For practical usage, surrogates should also be fast to generate.
 
-A simple pragmatic choice would be the null hash, of all zero bytes. Using the null hash as a surrogate to prune OTS leaves is fast, transparently inert, and requires minimal implementation complexity.
+A simple pragmatic choice would be the null hash, of all zero bits. Using the null string as a surrogate to prune OTS leaves is fast, transparently inert,\footnote{Any constant bit string $c$ is inert if it is hard to find $\mathbf{Th}^{-1}(c)$.} and requires minimal implementation complexity.
 
 However, the null hash is also clearly identifiable, so if the signer would prefer their key's pruning properties to remain private, surrogates should also be \emph{distinct} (across all leaves), \emph{indistinguishable} (from unpruned OTS public keys), and placed in random positions (see \appref{appendix:prp}).
-
-We stress that in \secref{s4:reduction}, we only prove security for \emph{distinct, PRF-generated surrogates}, and so recommend pruning implementations follow the techniques used in \appref{appendix:prp} even if privacy is not a concern.
 
 \subsection{Hypertree Pruning}
 
@@ -220,10 +213,6 @@ Recall that in hypertree-based signature schemes like \sphincsplus and \xmssmt, 
 \paragraph{Example.} Consider if we applied pruning degree $p = 2^{h' - 1}$ to the root tree, i.e. pruning exactly half of the OTS leaves (pruning rate $\frac{1}{2}$). Then key-generation performance would improve by approximately a factor of two, because only half as many OTS keys need to be generated. The number of bottom-layer leaves of the hypertree would be reduced by a factor of two, because exactly half of the hypertree has been pruned and is no longer usable. This is the same effect as decrementing the overall hypertree height $h \leftarrow h - 1$.
 
 \paragraph{Maximal Pruning.} In the most extreme case, if we apply pruning degree $p = 2^{h'} - 1$ to the root tree, this reduces key-generation time to a minimum, improving key-generation performance by a factor of approximately $2^{h'}$ because we now require only a single OTS key-generation. However, we have also removed \textbf{almost all} of the leaves in the bottom-layer: We now only have $2^{h - h'}$ usable bottom-layer leaves remaining. This is the same effect as decrementing the hypertree layer count $d \leftarrow d - 1$.
-
-\begin{definition}[Maximal Pruning]
-  For an XMSS tree of height $h'$, we say the tree is \emph{maximally pruned} if $2^{h'} - 1$ OTS leaves are pruned.
-\end{definition}
 
 Pruning the root tree also affects signing performance. In an unpruned hypertree, the signer must generate $d$ XMSS trees each with $2^{h'}$ OTS leaves, so the signer must compute roughly $d \cdot 2^{h'}$ OTS key-generations. With a root tree pruned to degree $p$, this work reduces to $d \cdot 2^{h'} - p$.
 
