@@ -122,7 +122,7 @@ Let $S^\text{bal} = (S_k^\text{bal}, S_s^\text{bal}, S_p^\text{bal})$ be the bal
 \end{theorem}
 
 \begin{proof}
-  Consider an even hypertree, pruned with strategy $S'$, whose layers retain usable OTS keys of counts $\{m_1, m_2, ... m_d\}$, with all $0 < m_i < 2^{h'}$. Balanced pruning is the special case where $m_i = m_j$ for all $i, j \le d$.
+  Consider an even hypertree, pruned with strategy $S'$, whose layers retain usable OTS keys of counts $\{m_1, m_2, \ldots, m_d\}$, with all $0 < m_i \le 2^{h'}$. Balanced pruning is the special case where $m_i = m_j$ for all $i, j \le d$.
 
   We have the signing cost
 
@@ -272,7 +272,7 @@ At this minimum of $C_{S^\text{bal}}$ we acquire the best possible signing perfo
 
 For \xmssmt, the balanced pruning peak point is reached at $C_{S^\text{bal}}(1 - \frac{1}{2^{h'}})$, i.e. all but one leaf pruned from every XMSS tree.
 
-For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution for the maximum viable balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
+For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution for the peak balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
 
 For convenience, let $c = \omega \cdot 2^{h'}$ be the hashing cost of generating an unpruned XMSS tree. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$.
 

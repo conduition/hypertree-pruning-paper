@@ -17,7 +17,7 @@ $$ l \leftarrow \mathbf{Th}(P, T, M) $$
 which maps an $\alpha$-bit message $M$ to an $n$-bit hash $l$, keyed by public parameters $P$ and tweak $T$.
 \end{definition}
 
-In practical constructions, this hash function is built by setting the public parameter space $\mathcal P = \{0, 1\}^n$ to encode a high-entropy public seed that is unique per keypair, and $\mathcal T$ to encode a low-entropy \emph{address}, which is predictable but unique for every invocation of $\mathbf{Th}$ in the signature scheme. $\mathbf{Th}$ is then constructed by evaluating a primitve hash function $H: \{0, 1\}^* \to \{0, 1\}^n$ on the concatenation of the inputs to $\mathbf{Th}$.
+In practical constructions, this hash function is built by setting the public parameter space $\mathcal P = \{0, 1\}^n$ to encode a high-entropy public seed that is unique per keypair, and $\mathcal T$ to encode a low-entropy \emph{address}, which is predictable but unique for every invocation of $\mathbf{Th}$ in the signature scheme. $\mathbf{Th}$ is then constructed by evaluating a primitive hash function $H: \{0, 1\}^* \to \{0, 1\}^n$ on the concatenation of the inputs to $\mathbf{Th}$.
 
 \subsection{Keyed Hash Functions}
 
