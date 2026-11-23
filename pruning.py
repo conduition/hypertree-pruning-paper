@@ -19,6 +19,15 @@ from os import path
 
 getcontext().prec = int(log10(2**768)) + 1
 
+KAPPA_BY_SET = {
+  'slh_dsa_128s': 4, 'slh_dsa_128f': 6,
+  'slh_dsa_192s': 3, 'slh_dsa_192f': 3,
+  'slh_dsa_256s': 4, 'slh_dsa_256f': 4,
+  'slh_dsa_128_24': 4, 'slh_dsa_192_24': 3, 'slh_dsa_256_24': 4,
+  'shrincs': 4,
+  'rls128gp1': 4, 'rls128gp2': 4, 'rls128gp3': 4,
+}
+
 # Pr[attacker H_msg call is covered by `sigs` FORS signatures among `leaves` keys]
 #   = sum(
 #       Pr[i signatures hit a leaf] * Pr[leaf is selected for exactly i signatures]
@@ -181,11 +190,13 @@ def generate_table_rows(psets, relative=False, diagnostics=True):
                             if relative else '%.6f' % log2(maxsigs_modified))
 
     if diagnostics:
-      x_peak = 1 - Decimal(1 / Decimal(w * l * 2 ** h)) ** Decimal(1 / Decimal(d + 1))
-      v = surviving_fraction(leaves, Decimal(1 - x_peak) ** d)
+      kappa = KAPPA_BY_SET[pset_name]
+      x_peak = 1 - (Decimal(kappa) / Decimal(w * l * 2 ** h)) ** (Decimal(1) / Decimal(d + 1))
+      v = surviving_fraction(leaves, (1 - x_peak) ** d)
       maxsigs_modified = max_budget(leaves, v, a, k, maxsigs, default)
-      sign_cost = w * l * d * 2 ** h * (1 - x_peak) + (1 - x_peak) ** (-d)
-      print('x_peak = %.6f budget = 2**%.6f sign_cost = %.2f' % (x_peak, log2(maxsigs_modified), sign_cost))
+      sign_cost = w * l * d * 2 ** h * (1 - x_peak) + kappa * (1 - x_peak) ** (-d)
+      print('kappa = %d x_peak = %.6f budget = 2**%.6f sign_cost = %.2f' %
+            (kappa, x_peak, log2(maxsigs_modified), sign_cost))
       print()
 
   return rows

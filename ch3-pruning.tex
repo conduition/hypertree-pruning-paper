@@ -159,9 +159,9 @@ E[\text{\# candidates}] &= \frac{2^h}{2^h - p} \\
                         &= \frac{1}{1 - \frac{p}{2^h}}
 \end{align}
 
-We define $E[\text{\# candidates}]$ to be the \emph{grinding cost} of a pruning strategy: Each grinding attempt that samples a candidate results in a constant amount of hashing work (namely sampling $\mathbf{R}$ and evaluating $\hmsg$). This metric will be important later, when we seek optimal pruning strategies.
+Let $\kappa$ be the per-candidate grinding cost, in underlying hash function calls. Since $\hmsg$ absorbs $\mathbf R$ \emph{before} the message $M$, $\kappa$ depends on $|M|$, and is small only if $M$ is first compressed to a fixed-size digest (e.g. by prehashing) or if $M$ is otherwise of bounded length. We assume one of these, so randomizer grinding costs a bounded, constant amount of hashing work per attempt. If the message itself can be resampled instead of the randomizer, this presents an even cheaper grinding loop. \textbf{Pruning \sphincsplus signers must not sign messages of unbounded length directly}, as randomizer grinding on a long message could trigger significant computational work ($\kappa$ could be controlled by an adversary).
 
-Since $\hmsg$ absorbs $\mathbf R$ \emph{before} the message $M$, the per-attempt grinding cost is cheap only if $M$ is first compressed to a fixed-size digest (e.g. by prehashing) or if $M$ is otherwise of bounded length. We assume one of these, so randomizer grinding costs a bounded, constant amount of hashing work per attempt. If the message itself can be resampled instead of the randomizer, this presents an even cheaper grinding loop. \textbf{Pruning \sphincsplus signers must not sign messages of unbounded length directly}, as randomizer grinding on a long message could trigger significant computational work.
+We define $\kappa \cdot E[\text{\# candidates}]$ to be the \emph{grinding cost} of a pruning strategy: Each grinding attempt that samples a candidate results in a constant amount of hashing work (namely sampling $\mathbf{R}$ and evaluating $\hmsg$). This metric will be important later, when we seek optimal pruning strategies.
 
 \subsection{Signature Budget}
 

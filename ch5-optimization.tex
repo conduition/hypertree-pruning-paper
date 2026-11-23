@@ -27,16 +27,16 @@ Pruning XMSS trees consistently across each layer saves us from this tiresome co
 \subsection{Grinding Cost}
 \label{s5:grinding-cost}
 
-In \secref{s3:grinding}, we showed that any pruning strategy applied to a SPHINCS hypertree of height $h$ comes with an associated \emph{grinding cost}, which is the number of randomizer candidates the signer expects to sample before finding one which selects an unpruned FTS leaf.
+In \secref{s3:grinding}, we showed that any pruning strategy applied to a SPHINCS hypertree of height $h$ comes with an associated \emph{grinding cost}, which is the number of randomizer candidates the signer expects to sample before finding one which selects an unpruned FTS leaf, multiplied by the per-candidate cost $\kappa$.
 
 \begin{equation}
-  E[\text{\# candidates}] = \frac{2^h}{2^h - p}
+  \kappa \cdot E[\text{\# candidates}] = \frac{\kappa 2^h}{2^h - p}
 \end{equation}
 
 $h$ is a fixed parameter of the signature scheme, so the grinding cost in \sphincsplus is a hyperbolic univariate function $g(p)$ of the number of FTS leaves $p$ pruned by the strategy.
 
 \begin{equation}
-  g(p) = \frac{2^h}{2^h - p}
+  g(p) := \frac{\kappa 2^h}{2^h - p}
 \end{equation}
 
 The grinding cost of a pruning strategy is deducted out of the performance gains derived from pruning, tempering the positive effects of pruning, and in some cases even resulting in a net performance loss. Note especially that $g(p)$ grows hyperbolically, while performance gains from pruning are always linear in the number of usable OTS leaves pruned. Thus it is desirable for signers to minimize $p$ as much as possible not only for better security, but also to minimize the grinding cost $g(p)$ to optimize performance.
@@ -194,7 +194,7 @@ Simplifying, we find bottom-layer pruning impact scales with a factor $1 - (1 - 
 \subsection{Cost Analysis}
 \label{s5:cost-analysis}
 
-Let $\omega$ be the expected number of hash function invocations per OTS key generation. The key-generation cost $K_S(x)$ of a pruning strategy $S$ is simply the total number of hash invocations needed to generate the root XMSS tree (key-generation).
+Let $\omega$ be the expected number of hash function invocations per OTS key generation. The key-generation cost $K_S(x)$ of a pruning strategy $S$ is simply the total number of hash function compressions needed to generate the root XMSS tree (key-generation).
 
 \begin{equation}
 K_S(x) = S_k(x) \cdot \omega
@@ -206,18 +206,18 @@ The signing cost $C_S(x)$ of a pruning strategy $S$ is the sum of the hashing co
 C_S(x) = S_s(x) \cdot \omega + g(S_p(x))
 \end{equation}
 
-For balanced pruning of SPHINCS, we can expand and simplify the grinding cost term.
+For balanced pruning of \sphincsplus, we can expand and simplify the grinding cost term.
 
 \begin{align}
   g({S^\text{bal}_p}(x))
-    &= \frac{2^h}{2^h - S_p^\text{bal}(x)} \\
-    &= \frac{2^{dh'}}{2^{dh'} -  2^{d h'} \left(1 - (1 - x)^d \right)} \\
-    &= \frac{1}{1 -  \left(1 - (1 - x)^d \right)} \\
-    &= \frac{1}{(1 - x)^d} \\
-    &= (1 - x)^{-d}
+    &= \frac{\kappa 2^h}{2^h - S_p^\text{bal}(x)} \\
+    &= \frac{\kappa 2^{dh'}}{2^{dh'} -  2^{d h'} \left(1 - (1 - x)^d \right)} \\
+    &= \frac{\kappa}{1 -  \left(1 - (1 - x)^d \right)} \\
+    &= \frac{\kappa}{(1 - x)^d} \\
+    &= \kappa (1 - x)^{-d}
 \end{align}
 
-The grinding cost of balanced pruning turns out to be the inverse $d$-th power of the complement of the pruning rate. Intuitively, this makes sense: For each layer of the hypertree, the probability that a randomizer grinding candidate routes through a usable leaf of the XMSS tree is exactly $1-x$, so the overall probability of this happening through $d$ consecutive layers independently for a given candidate is $(1-x)^d$. The expected grinding cost is exactly the inverse of this probability.
+The grinding cost of balanced pruning turns out to scale with the inverse $d$-th power of the complement of the pruning rate. Intuitively, this makes sense: For each layer of the hypertree, the probability that a randomizer grinding candidate routes through a usable leaf of the XMSS tree is exactly $1-x$, so the overall probability of this happening through $d$ consecutive layers independently for a given candidate is $(1-x)^d$. The expected grinding cost is exactly the inverse of this probability, multiplied by the per-candidate cost $\kappa$.
 
 \bigskip
 
@@ -225,7 +225,7 @@ Substituting everything into the cost function template, we find a formula for t
 
 \begin{equation}
   \boxed{
-    C_{S^\text{bal}}(x) = \overbrace{\omega d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{(1-x)^{-d}}^{\text{grinding cost}}
+    C_{S^\text{bal}}(x) = \overbrace{\omega d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{\kappa(1-x)^{-d}}^{\text{grinding cost}}
   }
 \end{equation}
 
@@ -274,17 +274,17 @@ For \xmssmt, the balanced pruning peak point is reached at $C_{S^\text{bal}}(1 -
 
 For \sphincsplus, this point falls somewhere in the range of $C_{S^\text{bal}}$ between pruning rate $x = 0$ and pruning rate $x = 1$. We obtain an analytical solution for the peak balanced pruning rate for a given \sphincsplus parameter set, by differentiating $C_{S^\text{bal}}$.
 
-For convenience, let $c = \omega \cdot 2^{h'}$ be the hashing cost of generating an unpruned XMSS tree. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$.
+For convenience, let $c = \omega \cdot 2^{h'}$ be the hashing cost of generating an unpruned XMSS tree. Recall $\kappa$ is the per-candidate cost for grinding. Let $C_{S^\text{bal}}'$ be the first-order derivative of $C_{S^\text{bal}}$.
 
 \begin{align}
-  C_{S^\text{bal}}(x) &= c d (1-x) + (1-x)^{-d} \\
+  C_{S^\text{bal}}(x) &= c d (1-x) + \kappa (1-x)^{-d} \\
   C_{S^\text{bal}}'(x)
-    &= \frac{\delta}{\delta x} \left[ c d (1 - x) \right] + \frac{\delta}{\delta x} \left[ (1-x)^{-d} \right] \\
-    &= -c d + d (1 - x)^{-d-1}
+    &= \frac{\delta}{\delta x} \left[ c d (1 - x) \right] + \frac{\delta}{\delta x} \left[ \kappa (1-x)^{-d} \right] \\
+    &= -c d + d \kappa (1 - x)^{-d-1}
 \end{align}
 $$ \downarrow $$
 \begin{equation}
-  C_{S^\text{bal}}'(x) = d ((1 - x)^{-d-1} - c)
+  C_{S^\text{bal}}'(x) = d (\kappa (1 - x)^{-d-1} - c)
 \end{equation}
 
 % Applying the chain rule to find $\frac{\delta}{\delta x}[(1-x)^{-d}]$:
@@ -306,43 +306,54 @@ Let $x_\text{peak}$ denote the balanced pruning rate at which $C_{S^\text{bal}}'
 We solve for $x_\text{peak}$ to find the peak pruning point.
 
 \begin{equation}
-  d ((1 - x)^{-d-1} - c) = 0
+  d (\kappa (1 - x)^{-d-1} - c) = 0
 \end{equation}
 
 We know $d > 0$.
 
 \begin{align}
-  (1 - x)^{-d-1} - c &= 0 \\
-  (1 - x_\text{peak})^{-d-1} &= c \\
-  (1 - x_\text{peak})^{d+1} &= \frac{1}{c} \\
-  1 - x_\text{peak} &= \left( \frac{1}{c} \right)^{\frac{1}{d+1}}
+  \kappa (1 - x)^{-d-1} - c &= 0 \\
+  \kappa (1 - x_\text{peak})^{-d-1} &= c \label{eq:candidate-cost-rel} \\
+  (1 - x_\text{peak})^{-d-1} &= \frac{c}{\kappa} \\
+  (1 - x_\text{peak})^{d+1} &= \frac{\kappa}{c} \\
+  1 - x_\text{peak} &= \left( \frac{\kappa}{c} \right)^{\frac{1}{d+1}}
 \end{align}
 
 \begin{equation}
-  \boxed{x_\text{peak} = 1 - \left( \frac{1}{c} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{peak} = 1 - \left( \frac{\kappa}{c} \right)^{\frac{1}{d+1}}}
 \end{equation}
 
-With the additional shorthand that $1 - x_\text{peak} = \left( \frac{1}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the maximum viable balanced pruning rate:
+With the additional shorthand that $1 - x_\text{peak} = \left( \frac{\kappa}{c} \right)^{\frac{1}{d+1}}$, we thus acquire a closed-form formula for the minimum expected signing cost needed for a given \sphincsplus parameter set, after applying the peak balanced pruning rate.
 
 \begin{align}
     C_{S^\text{bal}}\left( x_\text{peak} \right)
-      &= c d (1-x_\text{peak}) + (1-x_\text{peak})^{-d} \\
-      &= c d \left( \frac{1}{c} \right)^{\frac{1}{d+1}} + \left( \frac{1}{c} \right)^{\frac{-d}{d+1}} \\
-      &= c d \cdot c ^{\frac{-1}{d+1}} + c^{\frac{d}{d+1}} \\
-      &= d \cdot c^{\left(1 - \frac{1}{d+1}\right)} + c^{\frac{d}{d+1}} \\
-      &= d \cdot c^{\frac{d}{d+1}} + c^{\frac{d}{d+1}} \\
-      &= (d + 1) c^{\frac{d}{d+1}}
+      &= c d (1 - x_\text{peak}) + \kappa (1 - x_\text{peak})^{-d}
 \end{align}
 
-Substitute $c = \omega \cdot 2^{h'}$ for the fully expanded formulae.
+By (\ref{eq:candidate-cost-rel}), we have $\kappa (1 - x_\text{peak})^{-d} = c (1 - x_\text{peak})$.
+
+\begin{align}
+    C_{S^\text{bal}}\left( x_\text{peak} \right)
+      &= c d (1 - x_\text{peak}) + c (1 - x_\text{peak}) \\
+      &= c (d+1) (1 - x_\text{peak})
+\end{align}
+
+Substitute $1 - x_\text{peak} = \left( \frac{\kappa}{c} \right)^{\frac{1}{d+1}}$ and $c = \omega \cdot 2^{h'}$ for the fully expanded formulae.
+
+\begin{align}
+  C_{S^\text{bal}}\left( x_\text{peak} \right)
+    &= (d + 1) \left( \omega \cdot 2^{h'} \right) \left( \frac{\kappa}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}} \\
+    &= \kappa^{\frac{1}{d+1}} (d + 1) \left( \omega \cdot 2^{h'} \right) \left( \omega \cdot 2^{h'} \right)^{\frac{-1}{d+1}} \\
+    &= \kappa^{\frac{1}{d+1}} (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
+\end{align}
 
 \begin{equation}
   \boxed{
     C_{S^\text{bal}}\left( x_\text{peak} \right) =
-      (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
-    }
+      \kappa^{\frac{1}{d+1}} (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
+  }
 \end{equation}
 
 \begin{equation}
-  \boxed{x_\text{peak} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{peak} = 1 - \left( \frac{\kappa}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
 \end{equation}

@@ -9,7 +9,7 @@ Here we centrally collect some useful formulae derived elsewhere in the paper.
 
 Let $d$ be the number of layers in a hypertree, and $h'$ be the height of those layers. Let $h = d h'$ be the overall height of the hypertree.
 
-Let $\omega$ denote the cost (in hash invocations) of OTS key-generation.
+Let $\omega$ denote the cost (in hash function compressions) of OTS key-generation, and $\kappa$ the cost (in hash function compressions) of testing a \sphincsplus randomizer grinding candidate.
 
 Let $a$, $k$ be parameters of \sphincsplus.
 
@@ -17,7 +17,7 @@ Let $0 \le x \le 1$ be a tuning parameter that controls pruning rate.
 
 \bigskip
 
-The key-generation and signing costs (in hash invocations) of a pruning strategy $S = (S_k, S_s, S_p)$. (\secref{s5:cost-analysis})
+The key-generation and signing costs (in hash function compressions) of a pruning strategy $S = (S_k, S_s, S_p)$. (\secref{s5:cost-analysis})
 
 \begin{equation}
   \boxed{K_S(x) = S_k(x) \cdot \omega}
@@ -31,7 +31,7 @@ The key-generation and signing costs (in hash invocations) of a pruning strategy
 The grinding cost function $g(p)$, for an integer number $p < 2^h$ of bottom-layer leaves pruned. (\secref{s5:grinding-cost})
 
 \begin{equation}
-  \boxed{g(p) = \frac{2^h}{2^h - p}}
+  \boxed{g(p) = \frac{\kappa 2^h}{2^h - p}}
 \end{equation}
 
 \bigskip
@@ -63,7 +63,7 @@ For a balanced pruning rate $0 \le x \le 1$, the cost (in hash evaluations) of \
 
 \begin{equation}
   \boxed{
-    C_{S^\text{bal}}(x) = \overbrace{\omega d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{(1-x)^{-d}}^{\text{grinding cost}}
+    C_{S^\text{bal}}(x) = \overbrace{\omega d \cdot 2^{h'} (1-x)}^{\text{signing cost}} + \overbrace{\kappa (1-x)^{-d}}^{\text{grinding cost}}
   }
 \end{equation}
 
@@ -72,7 +72,7 @@ For a balanced pruning rate $0 \le x \le 1$, the cost (in hash evaluations) of \
 The balanced pruning peak point. (\secref{s5:peak-pruning-points})
 
 \begin{equation}
-  \boxed{x_\text{peak} = 1 - \left( \frac{1}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
+  \boxed{x_\text{peak} = 1 - \left( \frac{\kappa}{\omega \cdot 2^{h'}} \right)^{\frac{1}{d+1}}}
 \end{equation}
 
 \bigskip
@@ -82,8 +82,8 @@ The cost (in hash evaluations) of \sphincsplus signing when using balanced pruni
 \begin{equation}
   \boxed{
     C_{S^\text{bal}}\left( x_\text{peak} \right) =
-      (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
-    }
+      \kappa^{\frac{1}{d+1}} (d + 1) \left( \omega \cdot 2^{h'} \right)^{\frac{d}{d+1}}
+  }
 \end{equation}
 
 \bigskip
@@ -192,7 +192,7 @@ Let $p$ be the pruning degree. To identify if a specific OTS leaf at index $i \i
 
 By its properties as a permutation, $\mathbf{PRP}_K$ only returns a value less than $p$ for exactly $p$ inputs in $[0, 2^{h'})$, meaning it selects exactly $p$ surrogates, while admitting efficient random access.
 
-Each evaluation of $\mathbf{PRP}_K$ incurs a small $O(1)$ cost. During the randomizer grinding hot loop of pruned \sphincsplus, we need only derive the PRP key $K$ and invoke $\mathbf{PRP}_K$ once on a single leaf position to test whether the candidate is pruned. For each candidate we must make up to $d$ such tests: once for each XMSS tree above the selected FTS candidate.
+Each evaluation of $\mathbf{PRP}_K$ incurs a small $O(1)$ cost. During the randomizer grinding hot loop of pruned \sphincsplus, we need only derive the PRP key $K$ and invoke $\mathbf{PRP}_K$ once on a single leaf position to test whether the candidate is pruned. For each candidate we must make up to $d$ such tests: once for each XMSS tree above the selected FTS candidate. This cost can be folded into the per-candidate grinding cost factor $\kappa$ (\secref{s3:grinding}, \secref{s5:grinding-cost}) to reassess performance.
 
 During signing, we must produce a bit-map
 

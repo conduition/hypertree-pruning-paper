@@ -96,7 +96,26 @@ We graphed the signing cost function $C_{S^\text{bal}}$ derived in \secref{s5:co
 
 Bear in mind that $C_{S^\text{bal}}$ only accounts for hypertree signing costs; FTS signing cost is an additional parameter-set dependent cost which also contributes to overall \sphincsplus signing cost.
 
-The signing cost graphs are denominated in hash function evaluations - lower cost is better. There may be constant factors unaccounted for in the case of hash-functions with small input block sizes, such as SHA256. We stress that these are approximations for the purposes of comparing parameter sets' suitability for pruning and not exact computational cost metrics.
+For the cost plots in this section, we assume fixed 32-byte messages and focus strictly on SHA-2 parameter sets.\footnote{For SHAKE parameter sets, $\kappa = 1$ in all cases with security parameter $n \le 256$ due to the high rate parameter of SHAKE, so SHA-2 parameter sets are the only interesting subject of study.} The per-candidate cost $\kappa$ is the number of underlying SHA-2 compression function invocations needed to evaluate $\hmsg$ once. It is taken from the SHA-2 constructions in \cite[Section 11.2]{fips205} and the SHA-2 padding rules in \cite[Section 5.1]{fips180}. $\kappa$ is parameter-set-specific because the digest length parameter $m$ affects the number of MGF1 output blocks.
+
+\begin{center}
+\setlength{\tabcolsep}{0.8em}%
+\begin{tabular}{c|c|c}
+  Security level & Parameter set & $\kappa$ \\
+  \hline
+  128 & SLH-DSA 128s & 4 \\
+  128 & SLH-DSA 128f & 6 \\
+  128 & SLH-DSA 128-24 & 4 \\
+  128 & \textsf{SHRINCS} stateless & 4 \\
+  128 & \textsf{RLS} general purpose & 4 \\
+  192 & SLH-DSA 192s, 192f, 192-24 & 3 \\
+  256 & SLH-DSA 256s, 256f, 256-24 & 4
+\end{tabular}
+\end{center}
+
+\bigskip
+
+The signing cost graphs are denominated in underlying hash compression function invocations, with $\kappa$ taken from the table above -- lower cost is better. Note for parameter sets in the 192 and 256 bit categories, $\hmsg$ invokes SHA512 instead of SHA256, but the cost model treats both functions as a single unit of cost. This may not reflect real-world performance. Modeling it accurately would require weighting the compressions that contribute to $\kappa$ proportional to the relative performance of the SHA512 compression function compared to the nominally runtime-dominant SHA256 compression function, which varies from machine to machine. We stress that these are idealized approximations for the purposes of comparing parameter sets' suitability for pruning, and not measured computational cost metrics.
 
 The signature budget graphs are in logarithmic scale (base 2) tracking the signature budget $q_s'$ for a given balanced pruning rate needed to attain the same level of generic ITSR forgery security as the base scheme, as derived in \secref{s4:scaling-signature-budget}. Higher budgets are better.
 
@@ -116,7 +135,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     grid = major,
     grid style = dashed,
     declare function={
-      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+      csbal(\x,\h,\d,\w,\l,\k)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + \k * (1 - (\x))^(-(\d));
     },
 ]
 \addplot [
@@ -124,7 +143,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=red,
 ]
-{csbal(x, 9, 7, 16, 35)};
+{csbal(x, 9, 7, 16, 35, 4)};
 \addlegendentry{128s}
 
 \addplot [
@@ -132,7 +151,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=violet,
 ]
-{csbal(x, 9, 7, 16, 51)};
+{csbal(x, 9, 7, 16, 51, 3)};
 \addlegendentry{192s}
 
 \addplot [
@@ -140,7 +159,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=green,
 ]
-{csbal(x, 3, 22, 16, 35)};
+{csbal(x, 3, 22, 16, 35, 6)};
 \addlegendentry{128f}
 
 \addplot [
@@ -148,7 +167,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=magenta,
 ]
-{csbal(x, 3, 22, 16, 51)};
+{csbal(x, 3, 22, 16, 51, 3)};
 \addlegendentry{192f}
 
 \addplot [
@@ -156,7 +175,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=blue,
 ]
-{csbal(x, 8, 8, 16, 67)};
+{csbal(x, 8, 8, 16, 67, 4)};
 \addlegendentry{256s}
 
 \addplot [
@@ -164,7 +183,7 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
     samples=100,
     color=black,
 ]
-{csbal(x, 4, 17, 16, 67)};
+{csbal(x, 4, 17, 16, 67, 4)};
 \addlegendentry{256f}
 
 \addplot[
@@ -196,14 +215,14 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
       }
   }
 ] coordinates {
-  (0.306177, 71492)
-  (0.317441, 102482)
-  (0.418218, 179617)
-  (0.751269, 614337)
-  (0.792118, 476832)
-  (0.801674, 662873)
+  (0.249965, 77284)
+  (0.284047, 107496)
+  (0.371641, 193997)
+  (0.709848, 716642)
+  (0.752785, 567052)
+  (0.772480, 760449)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost $C_{S^\text{bal}}(x)$ for the \textsf{SLH-DSA} parameter sets.}
@@ -289,14 +308,14 @@ The signature budget graphs are in logarithmic scale (base 2) tracking the signa
       }
   }
 ] coordinates {
-  (0.306177, 53.651676)
-  (0.317441, 53.130915)
-  (0.418218, 52.359864)
-  (0.751269, 49.546441)
-  (0.792118, 50.016185)
-  (0.801674, 49.351291)
+  (0.249965, 55.874089)
+  (0.284047, 54.501833)
+  (0.371641, 54.034391)
+  (0.709848, 51.165263)
+  (0.752785, 51.582114)
+  (0.772480, 50.610199)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signature budget $q_s'$ for the \textsf{SLH-DSA} parameter sets.}
@@ -323,7 +342,7 @@ In no parameter set is this more apparent than in the NIST additional parameter 
     grid = major,
     grid style = dashed,
     declare function={
-      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+      csbal(\x,\h,\d,\w,\l,\k)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + \k * (1 - (\x))^(-(\d));
     },
 ]
 \addplot [
@@ -331,7 +350,7 @@ In no parameter set is this more apparent than in the NIST additional parameter 
     samples=100,
     color=red,
 ]
-{csbal(x, 22, 1, 4, 68)};
+{csbal(x, 22, 1, 4, 68, 4)};
 \addlegendentry{128-24}
 
 \addplot [
@@ -339,7 +358,7 @@ In no parameter set is this more apparent than in the NIST additional parameter 
     samples=100,
     color=blue,
 ]
-{csbal(x, 21, 1, 8, 67)};
+{csbal(x, 21, 1, 8, 67, 3)};
 \addlegendentry{192-24}
 
 \addplot [
@@ -347,7 +366,7 @@ In no parameter set is this more apparent than in the NIST additional parameter 
     samples=100,
     color=green,
 ]
-{csbal(x, 21, 1, 4, 133)};
+{csbal(x, 21, 1, 4, 133, 4)};
 \addlegendentry{256-24}
 
 \addplot[
@@ -357,11 +376,11 @@ In no parameter set is this more apparent than in the NIST additional parameter 
   point meta = explicit symbolic,
   nodes near coords
 ] coordinates {
-  (0.999970, 67553)
-  (0.999970, 67054)
-  (0.999970, 66804)
+  (0.999941, 135106)
+  (0.999948, 116142)
+  (0.999940, 133608)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost for the SP~800-230 parameter sets.}
@@ -424,7 +443,7 @@ The linear nature of the performance curves for these parameter sets indicate th
     grid = major,
     grid style = dashed,
     declare function={
-      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+      csbal(\x,\h,\d,\w,\l,\k)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + \k * (1 - (\x))^(-(\d));
     },
 ]
 \addplot [
@@ -432,7 +451,7 @@ The linear nature of the performance curves for these parameter sets indicate th
     samples=300,
     color=red,
 ]
-{csbal(x, 9, 5, 16, 35)};
+{csbal(x, 9, 5, 16, 35, 4)};
 \addlegendentry{\textsf{SHRINCS} Stateless}
 
 \addplot[
@@ -446,9 +465,9 @@ The linear nature of the performance curves for these parameter sets indicate th
       yshift=3pt
   }
 ] coordinates {
-  (0.876853, 211852)
+  (0.844845, 266917)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost for the \textsf{SHRINCS} stateless parameter set.}
@@ -489,9 +508,9 @@ The improved pruning performance curve of \textsf{SHRINCS} with only this minor 
       font=\scriptsize,
   }
 ] coordinates {
-  (0.876853, 29.477128)
+  (0.844845, 30.766080)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signature budget for the \textsf{SHRINCS} stateless parameter set.}
@@ -519,7 +538,7 @@ The signing and verification cost for these parameter sets is often significantl
     grid = major,
     grid style = dashed,
     declare function={
-      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
+      csbal(\x,\h,\d,\w,\l,\k)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + \k * (1 - (\x))^(-(\d));
     },
 ]
 \addplot [
@@ -527,7 +546,7 @@ The signing and verification cost for these parameter sets is often significantl
     samples=300,
     color=purple,
 ]
-{csbal(x, 15, 3, 256, 18)};
+{csbal(x, 15, 3, 256, 18, 4)};
 \addlegendentry{\textsf{rls128gp1/rls128gp2}}
 
 \addplot [
@@ -535,7 +554,7 @@ The signing and verification cost for these parameter sets is often significantl
     samples=300,
     color=green,
 ]
-{csbal(x, 14, 3, 256, 18)};
+{csbal(x, 14, 3, 256, 18, 4)};
 \addlegendentry{\textsf{rls128gp3}}
 
 \addplot[
@@ -554,10 +573,10 @@ The signing and verification cost for these parameter sets is often significantl
       }
   }
 ] coordinates {
-  (0.990979, 5448561)
-  (0.989272, 3239734)
+  (0.987242, 7705428)
+  (0.984828, 4581675)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signing cost for the \textsf{RLS} general-purpose parameter sets.}
@@ -617,11 +636,11 @@ The signing and verification cost for these parameter sets is often significantl
       }
   }
 ] coordinates {
-  (0.990979, 24.510620)
-  (0.990979, 23.894700)
-  (0.989272, 23.007372)
+  (0.987242, 25.463293)
+  (0.987242, 24.868536)
+  (0.984828, 24.019796)
 };
-\addlegendentry{$x_\text{peak}$}
+\addlegendentry{$x_\text{peak}(\kappa)$}
 \end{axis}
 \end{tikzpicture}
 \captionof{figure}{Balanced-pruning signature budget for the \textsf{RLS} general-purpose parameter sets.}
@@ -655,80 +674,80 @@ Every parameter set can be compared on this scale.
     grid = major,
     grid style = dashed,
     declare function={
-      csbal(\x,\h,\d,\w,\l)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + (1 - (\x))^(-(\d));
-      csbal_rel(\x,\h,\d,\w,\l)= csbal(\x, \h, \d, \w, \l) / csbal(0, \h, \d, \w, \l);
+      csbal(\x,\h,\d,\w,\l,\k)=(\w) * (\l) * (\d) * 2^(\h) * (1 - (\x)) + \k * (1 - (\x))^(-(\d));
+      csbal_rel(\x,\h,\d,\w,\l,\k)= csbal(\x, \h, \d, \w, \l, \k) / csbal(0, \h, \d, \w, \l, \k);
     },
 ]
 \addplot [
-    domain=0:0.9,
+    domain=0:0.86,
     samples=100,
     color=red,
 ]
-{csbal_rel(x, 9, 7, 16, 35)};
+{csbal_rel(x, 9, 7, 16, 35, 4)};
 \addlegendentry{SLH-DSA 128s}
-
-\addplot [
-    domain=0:0.9,
-    samples=100,
-    color=violet,
-]
-{csbal_rel(x, 9, 7, 16, 51)};
-\addlegendentry{SLH-DSA 192s}
-
-\addplot [
-    domain=0:0.5,
-    samples=100,
-    color=green,
-]
-{csbal_rel(x, 3, 22, 16, 35)};
-\addlegendentry{SLH-DSA 128f}
-
-\addplot [
-    domain=0:0.5,
-    samples=100,
-    color=magenta,
-]
-{csbal_rel(x, 3, 22, 16, 51)};
-\addlegendentry{SLH-DSA 192f}
 
 \addplot [
     domain=0:0.88,
     samples=100,
+    color=violet,
+]
+{csbal_rel(x, 9, 7, 16, 51, 3)};
+\addlegendentry{SLH-DSA 192s}
+
+\addplot [
+    domain=0:0.37,
+    samples=100,
+    color=green,
+]
+{csbal_rel(x, 3, 22, 16, 35, 6)};
+\addlegendentry{SLH-DSA 128f}
+
+\addplot [
+    domain=0:0.40,
+    samples=100,
+    color=magenta,
+]
+{csbal_rel(x, 3, 22, 16, 51, 3)};
+\addlegendentry{SLH-DSA 192f}
+
+\addplot [
+    domain=0:0.83,
+    samples=100,
     color=blue,
 ]
-{csbal_rel(x, 8, 8, 16, 67)};
+{csbal_rel(x, 8, 8, 16, 67, 4)};
 \addlegendentry{SLH-DSA 256s}
 
 \addplot [
-    domain=0:0.6,
+    domain=0:0.495,
     samples=100,
     color=black,
 ]
-{csbal_rel(x, 4, 17, 16, 67)};
+{csbal_rel(x, 4, 17, 16, 67, 4)};
 \addlegendentry{SLH-DSA 256f}
 
 \addplot [
-    domain=0:0.96,
+    domain=0:0.94,
     samples=300,
     color=orange,
 ]
-{csbal_rel(x, 9, 5, 16, 35)};
+{csbal_rel(x, 9, 5, 16, 35, 4)};
 \addlegendentry{\textsf{SHRINCS} Stateless}
 
 \addplot [
-    domain=0:0.999,
+    domain=0:0.995,
     samples=300,
     color=yellow,
 ]
-{csbal_rel(x, 15, 3, 256, 18)};
+{csbal_rel(x, 15, 3, 256, 18, 4)};
 \addlegendentry{\textsf{rls128gp1/rls128gp2}}
 
 \addplot [
-    domain=0:0.999,
+    domain=0:0.995,
     samples=300,
     color=cyan,
 ]
-{csbal_rel(x, 14, 3, 256, 18)};
+{csbal_rel(x, 14, 3, 256, 18, 4)};
 \addlegendentry{\textsf{rls128gp3}}
 \end{axis}
 \end{tikzpicture}
