@@ -209,7 +209,7 @@ Setting $V \ge P_\text{cover}^\text{prune} \left( b, p, q_s' \right)$, we must s
 
 We found no analytical solution for $q_s'$, but we provide an efficient computational technique to find $q_s'$ quickly. First, precompute each $K_i$ and $\mathrm{DarkSide}_i$ for $i \in \{0 \ldots k\}$; These are constant for a given parameter set. Compute $A_i = 1 - \frac{\mathrm{DarkSide}_i}{b - p}$ (dependent on the pruning degree $p$).
 
-Notice $P_\text{cover}^\text{prune} \left( b, p, q_s' \right)$ is monotonically increasing in $q_s'$ (More signatures leads to greater forgery probability). We will therefore use a bracket-and-bisect approach.
+Notice $P_\text{cover}^\text{prune} \left( b, p, q_s' \right)$ is monotonically increasing in $q_s'$ (More signatures leads to greater forgery probability). We therefore use a power-of-two scan followed by binary search.
 
 Initialize a loop cursor $j \leftarrow 0$. After each iteration we increment $j \leftarrow j + 1$. Loop to find the highest integer $j$ such that
 
@@ -217,7 +217,7 @@ Initialize a loop cursor $j \leftarrow 0$. After each iteration we increment $j 
   \frac{V}{\left( 1 - \frac{p}{b} \right)} \ge \sum_{i=0}^k K_i \cdot A_i^{2^j}
 \end{equation}
 
-Note that intermediate values $\{A_i^1, A_i^2, A_i^4, \ldots \}$ can be quickly computed by squaring. This yields the highest power-of-two such that $2^j \le q_s'$, using $O(k \log_2 q_s')$ multiplications.\footnote{Technically it is possible for the search to run indefinitely if $V \ge \left( 1 - \frac{p}{b} \right)$. This only occurs for extreme parameters.}
+Note that intermediate values $\{A_i^1, A_i^2, A_i^4, \ldots \}$ can be quickly computed by squaring. This yields the highest power-of-two such that $2^j \le q_s'$, using $O(k \log_2 q_s')$ multiplications. If $q_s' = 1$ already violates the inequality, the largest feasible budget is zero.\footnote{The scan terminates because the left-hand side tends to $1$ as $q_s' \to \infty$. The implementation therefore requires $V < \left( 1 - \frac{p}{b} \right)$; otherwise no finite exponent violates the inequality, and the loop runs forever.}
 
 The maximum integer value of $q_s'$ can then be found by binary search in the range $[2^j, 2^{j+1})$.
 
@@ -231,7 +231,7 @@ We may decompose $A_i^{q_s'}$ into $A_i^{2^j} \cdot \prod_{\ell \in L} A_i^{2^\e
   \frac{V}{\left( 1 - \frac{p}{b} \right)} \ge \sum_{i=0}^k K_i \cdot A_i^{2^j} \prod_{\ell \in L} A_i^{2^\ell}
 \end{equation}
 
-$L$ can be found by a simple looping procedure with $j$ steps: Initialize $L \leftarrow \{\}$ and $X_i \leftarrow K_i A_i^{2^j}$. For each $\iota \in \{j-1 \ldots 0\}$, set $X_i' \leftarrow X_i A_i^{2^\iota}$. If $\sum_{i=0}^k X_i' \le \frac{V}{\left( 1 - \frac{p}{b} \right)}$, set $L = L \cup \{\iota\}$ and $X_i = X_i'$, otherwise continue. After $j$ iterations this yields $L$.
+$L$ can be found by a $j$-step loop: Initialize $L \leftarrow \{\}$ and $X_i \leftarrow K_i A_i^{2^j}$. For each $\iota \in \{j-1 \ldots 0\}$, set $X_i' \leftarrow X_i A_i^{2^\iota}$. If $\sum_{i=0}^k X_i' \le \frac{V}{\left( 1 - \frac{p}{b} \right)}$, set $L = L \cup \{\iota\}$ and $X_i = X_i'$, otherwise continue. After $j$ iterations this yields $L$.
 
 $L$ gives a bit-decomposition of $q_s' = 2^j + \sum_{\ell \in L} 2^\ell$.
 
