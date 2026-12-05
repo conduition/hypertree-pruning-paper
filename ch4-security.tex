@@ -241,7 +241,7 @@ $L$ gives a bit-decomposition of $q_s' = 2^j + \sum_{\ell \in L} 2^\ell$.
     &= \sum_{i=0}^k K_i A_i^{q_s'}
 \end{align}
 
-The sum experiences catastrophic cancellation, and so requires numeric precision of at least $\log_2 \left( \frac{\binom{k}{\lfloor k/2 \rfloor}}{V} \right)$ bits to compute accurately.
+The sum experiences catastrophic cancellation, and so requires additional numeric precision to compute accurately.
 
 We stress that the resulting adjusted budget $q_s'$ is only secure under the assumption that $\hmsg$ behaves as a random keyed function. This is a strictly stronger assumption than those used by the \sphincsplus proofs \cite{sphincs+, sphincs+proof}. We \emph{do not} claim a security proof under standard assumptions, and leave this as open work.
 
